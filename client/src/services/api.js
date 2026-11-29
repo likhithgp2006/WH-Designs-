@@ -26,6 +26,48 @@ api.interceptors.request.use(
 // Clean empty designs list (all demo values removed) - Populates directly from your database
 export const fallbackDesigns = [];
 
+// Local persistent storage helper for custom designs added by admin
+export const getLocalDesigns = () => {
+  try {
+    const raw = localStorage.getItem('wh_custom_designs');
+    return raw ? JSON.parse(raw) : [];
+  } catch (e) {
+    return [];
+  }
+};
+
+export const saveLocalDesign = (design) => {
+  try {
+    const current = getLocalDesigns();
+    const existingIndex = current.findIndex((d) => d._id === design._id);
+    if (existingIndex >= 0) {
+      current[existingIndex] = { ...current[existingIndex], ...design, updatedAt: new Date().toISOString() };
+    } else {
+      current.unshift({
+        ...design,
+        _id: design._id || `design-custom-${Date.now()}`,
+        createdAt: new Date().toISOString(),
+      });
+    }
+    localStorage.setItem('wh_custom_designs', JSON.stringify(current));
+    return current;
+  } catch (e) {
+    console.warn('[LocalDesigns] Save warning:', e.message);
+    return [];
+  }
+};
+
+export const deleteLocalDesign = (id) => {
+  try {
+    const current = getLocalDesigns();
+    const filtered = current.filter((d) => d._id !== id);
+    localStorage.setItem('wh_custom_designs', JSON.stringify(filtered));
+    return filtered;
+  } catch (e) {
+    return [];
+  }
+};
+
 // Official WH Designs Team members
 export const fallbackTeam = [
   {

@@ -53,7 +53,7 @@ export const ContactSection = () => {
       await api.post('/contact', formData);
     } catch (_) {}
 
-    toast.success('Your project brief has been transmitted! Bisaj and Anoop will reach out shortly.');
+    toast.success('Your project brief has been transmitted! Ayush and Anoop will reach out shortly.');
     setSubmitted(true);
     setFormData({
       name: '',
@@ -163,7 +163,7 @@ export const ContactSection = () => {
               PROJECT <span className="text-[#E10600]">ENQUIRY FORM</span>
             </h3>
             <p className="text-xs text-neutral-400 mb-8">
-              Tell us about your fleet or individual coach. Bisaj and Anoop will review and prepare a custom concept proposal.
+              Tell us about your fleet or individual coach. Ayush and Anoop will review and prepare a custom concept proposal.
             </p>
 
             {submitted ? (

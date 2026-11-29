@@ -275,7 +275,7 @@ export const LightboxModal = ({ design, onClose, onNext, onPrev, hasNext, hasPre
                     Click any angle to inspect
                   </span>
                 </div>
-                <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-thin">
+                <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
                   {allImages.map((img, idx) => (
                     <button
                       key={idx}

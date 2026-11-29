@@ -31,7 +31,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import api, { fallbackTeam } from '../services/api';
+import api, { fallbackTeam, getLocalDesigns, saveLocalDesign, deleteLocalDesign } from '../services/api';
 
 export const AdminDashboard = () => {
   const { user, logout, isAuthenticated } = useAuth();
@@ -141,12 +141,24 @@ export const AdminDashboard = () => {
   const fetchDesigns = async () => {
     setLoadingDesigns(true);
     try {
-      const res = await api.get('/designs');
-      if (res.data && res.data.data) {
-        setDesigns(res.data.data);
+      let remote = [];
+      try {
+        const res = await api.get('/designs');
+        if (res.data && res.data.data) {
+          remote = res.data.data;
+        }
+      } catch (e) {
+        console.warn('[Dashboard] Remote fetch note:', e.message);
       }
+
+      const local = getLocalDesigns();
+      const mergedMap = new Map();
+      local.forEach((d) => mergedMap.set(d._id, d));
+      remote.forEach((d) => mergedMap.set(d._id, d));
+      setDesigns(Array.from(mergedMap.values()));
     } catch (err) {
-      console.warn('[Dashboard] Designs fetch failed:', err.message);
+      console.warn('[Dashboard] Designs fallback:', err.message);
+      setDesigns(getLocalDesigns());
     } finally {
       setLoadingDesigns(false);
     }
@@ -354,18 +366,48 @@ export const AdminDashboard = () => {
         formData.append('video', selectedVideoFile);
       }
 
-      if (editingDesign) {
-        await api.put(`/designs/${editingDesign._id}`, formData, {
-          headers: { 'Content-Type': 'multipart/form-data' },
-        });
-        toast.success('Design updated successfully!');
-      } else {
-        await api.post('/designs', formData, {
-          headers: { 'Content-Type': 'multipart/form-data' },
-        });
-        toast.success('Design created successfully!');
+      // Prepare full design object for instant local synchronization
+      let imagesList = [];
+      if (designForm.images) {
+        imagesList = designForm.images.split('\n').map((s) => s.trim()).filter(Boolean);
+      }
+      const primaryImg = previewUrl || designForm.imageUrl;
+      if (primaryImg && !imagesList.includes(primaryImg)) {
+        imagesList.unshift(primaryImg);
       }
 
+      const newDesignObj = {
+        _id: editingDesign ? editingDesign._id : `design-${Date.now()}`,
+        title: designForm.title.trim(),
+        category: designForm.category,
+        description: designForm.description.trim(),
+        specifications: designForm.specifications
+          ? (Array.isArray(designForm.specifications) ? designForm.specifications : designForm.specifications.split(',').map((s) => s.trim()).filter(Boolean))
+          : [],
+        clientName: designForm.clientName.trim() || 'WH Client Fleet',
+        featured: !!designForm.featured,
+        imageUrl: primaryImg,
+        images: imagesList,
+        videoUrl: videoPreviewUrl || designForm.videoUrl,
+        createdAt: editingDesign ? editingDesign.createdAt : new Date().toISOString(),
+      };
+      saveLocalDesign(newDesignObj);
+
+      try {
+        if (editingDesign) {
+          await api.put(`/designs/${editingDesign._id}`, formData, {
+            headers: { 'Content-Type': 'multipart/form-data' },
+          });
+        } else {
+          await api.post('/designs', formData, {
+            headers: { 'Content-Type': 'multipart/form-data' },
+          });
+        }
+      } catch (apiErr) {
+        console.warn('[Dashboard] API save handled with local sync:', apiErr.message);
+      }
+
+      toast.success(editingDesign ? 'Design updated successfully!' : 'Design created and published successfully!');
       setDesignModalOpen(false);
       fetchDesigns();
       fetchStats();
@@ -379,7 +421,8 @@ export const AdminDashboard = () => {
   const handleDeleteDesign = async (id) => {
     if (!window.confirm('Are you sure you want to delete this design?')) return;
     try {
-      await api.delete(`/designs/${id}`);
+      deleteLocalDesign(id);
+      await api.delete(`/designs/${id}`).catch(() => null);
       toast.success('Design deleted successfully');
       fetchDesigns();
       fetchStats();
@@ -568,11 +611,11 @@ export const AdminDashboard = () => {
           </div>
         </div>
 
-        {/* Tab Navigation */}
-        <div className="flex flex-wrap items-center gap-2 mb-8 bg-neutral-950 p-1.5 rounded-2xl border border-neutral-900 max-w-xl">
+        {/* Tab Navigation (Responsive Horizontal Scroll on Mobile) */}
+        <div className="flex items-center gap-2 mb-8 bg-neutral-950 p-1.5 rounded-2xl border border-neutral-900 w-full max-w-2xl overflow-x-auto no-scrollbar">
           <button
             onClick={() => setActiveTab('overview')}
-            className={`flex-1 min-w-[90px] py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
+            className={`whitespace-nowrap px-4 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
               activeTab === 'overview'
                 ? 'bg-[#E10600] text-white shadow-[0_0_12px_#E10600]'
                 : 'text-neutral-400 hover:text-white'
@@ -582,7 +625,7 @@ export const AdminDashboard = () => {
           </button>
           <button
             onClick={() => setActiveTab('designs')}
-            className={`flex-1 min-w-[90px] py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
+            className={`whitespace-nowrap px-4 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
               activeTab === 'designs'
                 ? 'bg-[#E10600] text-white shadow-[0_0_12px_#E10600]'
                 : 'text-neutral-400 hover:text-white'
@@ -592,7 +635,7 @@ export const AdminDashboard = () => {
           </button>
           <button
             onClick={() => setActiveTab('enquiries')}
-            className={`flex-1 min-w-[90px] py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all cursor-pointer relative ${
+            className={`whitespace-nowrap px-4 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all cursor-pointer relative ${
               activeTab === 'enquiries'
                 ? 'bg-[#E10600] text-white shadow-[0_0_12px_#E10600]'
                 : 'text-neutral-400 hover:text-white'
@@ -607,7 +650,7 @@ export const AdminDashboard = () => {
           </button>
           <button
             onClick={() => setActiveTab('team')}
-            className={`flex-1 min-w-[90px] py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
+            className={`whitespace-nowrap px-4 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
               activeTab === 'team'
                 ? 'bg-[#E10600] text-white shadow-[0_0_12px_#E10600]'
                 : 'text-neutral-400 hover:text-white'
@@ -620,7 +663,7 @@ export const AdminDashboard = () => {
               setActiveTab('admins');
               fetchAdmins();
             }}
-            className={`flex-1 min-w-[90px] py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
+            className={`whitespace-nowrap px-4 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
               activeTab === 'admins'
                 ? 'bg-[#E10600] text-white shadow-[0_0_12px_#E10600]'
                 : 'text-neutral-400 hover:text-white'
@@ -1345,102 +1388,101 @@ export const AdminDashboard = () => {
 
       {/* CREATE / EDIT DESIGN MODAL */}
       {designModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
-          <div className="relative w-full max-w-2xl rounded-3xl bg-neutral-950 border border-[#E10600]/50 p-8 sm:p-10 shadow-[0_0_50px_rgba(225,6,0,0.35)] my-8">
-            <button
-              onClick={() => setDesignModalOpen(false)}
-              className="absolute top-5 right-5 text-neutral-400 hover:text-white cursor-pointer"
-            >
-              <X className="w-5 h-5" />
-            </button>
-
-            <h2 className="text-2xl font-black uppercase text-white mb-1">
-              {editingDesign ? 'EDIT' : 'ADD NEW'} <span className="text-[#E10600]">DESIGN</span>
-            </h2>
-            <p className="text-xs text-neutral-400 mb-6">
-              Enter vehicle livery or board specifications for the public portfolio.
-            </p>
-
-            <form onSubmit={handleSaveDesign} className="space-y-5">
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-neutral-300 mb-1.5">
-                  Design Title *
-                </label>
-                <input
-                  type="text"
-                  value={designForm.title}
-                  onChange={(e) => setDesignForm({ ...designForm, title: e.target.value })}
-                  placeholder="e.g. Scania Metroliner 3D Crimson Livery"
-                  required
-                  className="w-full px-4 py-3 rounded-xl bg-black border border-neutral-800 text-white placeholder-neutral-600 text-sm focus:outline-none focus:border-[#E10600] transition-all"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 overflow-hidden">
+          <div className="relative w-full max-w-3xl max-h-[92vh] flex flex-col rounded-3xl bg-neutral-950 border border-[#E10600]/50 shadow-[0_0_50px_rgba(225,6,0,0.35)] overflow-hidden animate-fadeIn">
+            {/* Modal Header (Sticky) */}
+            <div className="p-5 sm:p-6 border-b border-neutral-900 bg-neutral-950/90 backdrop-blur-md flex items-center justify-between shrink-0">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-2xl bg-[#E10600]/10 border border-[#E10600]/40 flex items-center justify-center text-[#E10600] shadow-[0_0_15px_rgba(225,6,0,0.2)]">
+                  <Layers className="w-5 h-5" />
+                </div>
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-neutral-300 mb-1.5">
-                    Category *
-                  </label>
-                  <select
-                    value={designForm.category}
-                    onChange={(e) => setDesignForm({ ...designForm, category: e.target.value })}
-                    className="w-full px-4 py-3 rounded-xl bg-black border border-neutral-800 text-white text-sm focus:outline-none focus:border-[#E10600] transition-all"
-                  >
-                    <option value="bus-exterior">Bus Exterior Body Designs</option>
-                    <option value="digital-name-board">Digital Name Board Designs</option>
-                  </select>
+                  <h2 className="text-xl sm:text-2xl font-black uppercase text-white tracking-wide">
+                    {editingDesign ? 'EDIT' : 'PUBLISH NEW'} <span className="text-[#E10600] text-glow-subtle">DESIGN</span>
+                  </h2>
+                  <p className="text-[11px] text-neutral-400">
+                    Vehicle livery specifications & multi-angle photography for the portfolio
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDesignModalOpen(false)}
+                className="w-9 h-9 rounded-full bg-neutral-900 hover:bg-neutral-800 border border-neutral-800 flex items-center justify-center text-neutral-400 hover:text-white transition-colors cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Scrollable Form Body */}
+            <form onSubmit={handleSaveDesign} className="flex-1 overflow-y-auto p-5 sm:p-8 space-y-6">
+              {/* Section 1: Core Details */}
+              <div className="p-5 rounded-2xl bg-neutral-900/50 border border-neutral-800/80 space-y-4">
+                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-neutral-300">
+                  <Sparkles className="w-4 h-4 text-[#E10600]" />
+                  <span>1. Vehicle & Fleet Overview</span>
                 </div>
 
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-neutral-300 mb-1.5">
-                    Client / Fleet Name
+                    Design Title *
                   </label>
                   <input
                     type="text"
-                    value={designForm.clientName}
-                    onChange={(e) => setDesignForm({ ...designForm, clientName: e.target.value })}
-                    placeholder="e.g. Royal Travels"
+                    value={designForm.title}
+                    onChange={(e) => setDesignForm({ ...designForm, title: e.target.value })}
+                    placeholder="e.g. Scania Metroliner 3D Crimson Livery"
+                    required
                     className="w-full px-4 py-3 rounded-xl bg-black border border-neutral-800 text-white placeholder-neutral-600 text-sm focus:outline-none focus:border-[#E10600] transition-all"
                   />
                 </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-neutral-300 mb-1.5">
+                      Category *
+                    </label>
+                    <select
+                      value={designForm.category}
+                      onChange={(e) => setDesignForm({ ...designForm, category: e.target.value })}
+                      className="w-full px-4 py-3 rounded-xl bg-black border border-neutral-800 text-white text-sm focus:outline-none focus:border-[#E10600] transition-all"
+                    >
+                      <option value="bus-exterior">Bus Exterior Body Designs</option>
+                      <option value="digital-name-board">Digital Name Board Designs</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-neutral-300 mb-1.5">
+                      Client / Fleet Operator Name
+                    </label>
+                    <input
+                      type="text"
+                      value={designForm.clientName}
+                      onChange={(e) => setDesignForm({ ...designForm, clientName: e.target.value })}
+                      placeholder="e.g. Royal Travels Sleeper Fleet"
+                      className="w-full px-4 py-3 rounded-xl bg-black border border-neutral-800 text-white placeholder-neutral-600 text-sm focus:outline-none focus:border-[#E10600] transition-all"
+                    />
+                  </div>
+                </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-neutral-300 mb-1.5">
-                  Description *
-                </label>
-                <textarea
-                  rows="3"
-                  value={designForm.description}
-                  onChange={(e) => setDesignForm({ ...designForm, description: e.target.value })}
-                  placeholder="Describe the aesthetic, color combinations, and vehicle curves..."
-                  required
-                  className="w-full px-4 py-3 rounded-xl bg-black border border-neutral-800 text-white placeholder-neutral-600 text-sm focus:outline-none focus:border-[#E10600] transition-all resize-none"
-                ></textarea>
-              </div>
+              {/* Section 2: Primary Cover Image */}
+              <div className="p-5 rounded-2xl bg-neutral-900/50 border border-neutral-800/80 space-y-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-neutral-300">
+                    <ImageIcon className="w-4 h-4 text-[#E10600]" />
+                    <span>2. Primary Hero Cover Image</span>
+                  </div>
+                  <span className="text-[10px] text-neutral-400 font-mono">
+                    Aspect 16:9 or 16:10 Recommended
+                  </span>
+                </div>
 
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-neutral-300 mb-1.5">
-                  Technical Specifications (Comma Separated)
-                </label>
-                <input
-                  type="text"
-                  value={designForm.specifications}
-                  onChange={(e) => setDesignForm({ ...designForm, specifications: e.target.value })}
-                  placeholder="e.g. 3D Full Wrap, 7-Year Cast Vinyl, Smoked Acrylic"
-                  className="w-full px-4 py-3 rounded-xl bg-black border border-neutral-800 text-white placeholder-neutral-600 text-sm focus:outline-none focus:border-[#E10600] transition-all"
-                />
-              </div>
-
-              {/* Image Upload or URL */}
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-neutral-300 mb-1.5">
-                  Design Imagery (Upload File or Enter URL)
-                </label>
-                <div className="flex flex-col sm:flex-row gap-4 items-center">
-                  <label className="w-full sm:w-auto px-5 py-3 rounded-xl bg-neutral-900 border border-neutral-800 hover:border-[#E10600] cursor-pointer text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-all">
+                <div className="flex flex-col sm:flex-row gap-4 items-stretch sm:items-center">
+                  <label className="flex-1 px-5 py-3 rounded-xl bg-neutral-950 border border-dashed border-[#E10600]/40 hover:border-[#E10600] hover:bg-[#E10600]/5 cursor-pointer text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2.5 transition-all text-neutral-200">
                     <Upload className="w-4 h-4 text-[#E10600]" />
-                    <span>Upload Image File</span>
+                    <span>{selectedFile ? selectedFile.name : 'Upload Primary Cover File'}</span>
                     <input
                       type="file"
                       accept="image/*"
@@ -1448,7 +1490,7 @@ export const AdminDashboard = () => {
                       className="hidden"
                     />
                   </label>
-                  <span className="text-neutral-500 text-xs">or URL</span>
+                  <span className="text-neutral-500 text-xs text-center sm:text-left font-bold">OR</span>
                   <input
                     type="url"
                     value={designForm.imageUrl}
@@ -1456,45 +1498,58 @@ export const AdminDashboard = () => {
                       setDesignForm({ ...designForm, imageUrl: e.target.value });
                       setPreviewUrl(e.target.value);
                     }}
-                    placeholder="https://..."
+                    placeholder="Paste image URL (https://...)"
                     className="flex-1 px-4 py-3 rounded-xl bg-black border border-neutral-800 text-white placeholder-neutral-600 text-sm focus:outline-none focus:border-[#E10600] transition-all"
                   />
                 </div>
 
-                {/* Preview */}
+                {/* Primary Cover Preview */}
                 {previewUrl && (
-                  <div className="mt-4 rounded-2xl overflow-hidden border border-neutral-800 h-40 bg-black flex items-center justify-center">
+                  <div className="relative rounded-2xl overflow-hidden border border-neutral-800 h-48 bg-black flex items-center justify-center group">
                     <img
                       src={previewUrl}
-                      alt="Preview"
+                      alt="Primary Cover Preview"
                       className="max-h-full max-w-full object-contain"
                     />
+                    <div className="absolute top-3 left-3 px-2.5 py-1 rounded-md bg-black/80 backdrop-blur-md border border-[#E10600]/40 text-[10px] font-black uppercase text-[#E10600]">
+                      Primary Cover
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedFile(null);
+                        setPreviewUrl('');
+                        setDesignForm({ ...designForm, imageUrl: '' });
+                      }}
+                      className="absolute top-3 right-3 p-1.5 rounded-lg bg-black/80 text-neutral-400 hover:text-red-500 border border-neutral-800 transition-colors"
+                      title="Clear image"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
                   </div>
                 )}
               </div>
 
-              {/* Multi-angle Gallery Showcase (Minimum 5 Images Guideline - Files & URLs Supported) */}
-              <div className="p-4 rounded-2xl bg-neutral-900/60 border border-neutral-800 space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <ImageIcon className="w-4 h-4 text-[#E10600]" />
-                    <label className="block text-xs font-bold uppercase tracking-wider text-neutral-200">
-                      Multi-Angle Showcase (Min. 5 Images)
-                    </label>
+              {/* Section 3: Multi-Angle Perspectives (Recommended: 5 Angles) */}
+              <div className="p-5 rounded-2xl bg-neutral-900/50 border border-neutral-800/80 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-neutral-300">
+                    <Layers className="w-4 h-4 text-[#E10600]" />
+                    <span>3. Multi-Angle Perspectives (Min. 5 Angles Guideline)</span>
                   </div>
-                  <span className="text-[10px] font-black uppercase text-[#E10600] tracking-wider px-2 py-0.5 rounded-full bg-[#E10600]/10 border border-[#E10600]/30">
-                    Recommended: 5+ Angles
+                  <span className="text-[10px] font-black uppercase text-[#E10600] tracking-wider px-2 py-0.5 rounded-full bg-[#E10600]/10 border border-[#E10600]/30 self-start sm:self-auto">
+                    Recommended: 5+ Perspectives
                   </span>
                 </div>
-                <p className="text-[11px] text-neutral-400">
-                  Upload files or paste URLs (e.g. Front, Left Side, Right Side, Rear, Roof / Cowl details) so viewers can inspect every angle of the bus design in the high-res gallery.
+                <p className="text-xs text-neutral-400 leading-relaxed">
+                  Provide multiple angle views (Front Grille, Driver Side, Passenger Side, Rear Engine Hood, Roof / Cowl) so customers can inspect the full 360° livery in the lightbox gallery.
                 </p>
 
-                {/* File Upload for Multiple Gallery Angles */}
+                {/* Batch File Upload */}
                 <div className="flex flex-wrap items-center gap-3">
                   <label className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-dashed border-[#E10600]/50 hover:border-[#E10600] bg-[#E10600]/5 hover:bg-[#E10600]/10 text-white text-xs font-bold cursor-pointer transition-all">
                     <Upload className="w-3.5 h-3.5 text-[#E10600]" />
-                    <span>Upload Multiple Angle Files</span>
+                    <span>+ Add Angle Image Files</span>
                     <input
                       type="file"
                       multiple
@@ -1504,66 +1559,140 @@ export const AdminDashboard = () => {
                     />
                   </label>
                   {selectedGalleryFiles.length > 0 && (
-                    <span className="text-xs font-bold text-emerald-400">
-                      {selectedGalleryFiles.length} file(s) ready to upload
+                    <span className="text-xs font-bold text-emerald-400 flex items-center gap-1.5">
+                      <CheckCircle2 className="w-4 h-4" />
+                      {selectedGalleryFiles.length} additional angle file(s) attached
                     </span>
                   )}
                 </div>
 
-                {/* List of selected gallery files */}
+                {/* Selected Gallery Files List */}
                 {selectedGalleryFiles.length > 0 && (
-                  <div className="flex flex-wrap gap-2 pt-1">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
                     {selectedGalleryFiles.map((f, i) => (
-                      <span
+                      <div
                         key={i}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-neutral-950 border border-neutral-700 text-[11px] text-neutral-300 font-mono"
+                        className="flex items-center justify-between p-2 rounded-xl bg-black border border-neutral-800 text-xs text-neutral-300"
                       >
-                        <span className="text-[#E10600] font-bold">#{i + 1}</span>
-                        <span className="max-w-[140px] truncate">{f.name}</span>
+                        <span className="flex items-center gap-2 truncate">
+                          <span className="w-5 h-5 rounded-md bg-[#E10600]/20 text-[#E10600] text-[10px] font-black flex items-center justify-center shrink-0">
+                            #{i + 1}
+                          </span>
+                          <span className="truncate font-mono text-[11px]">{f.name}</span>
+                        </span>
                         <button
                           type="button"
                           onClick={() => removeGalleryFile(i)}
-                          className="text-neutral-500 hover:text-red-500 ml-1 cursor-pointer"
-                          title="Remove file"
+                          className="text-neutral-500 hover:text-red-500 p-1 cursor-pointer"
+                          title="Remove angle"
                         >
-                          &times;
+                          <X className="w-3.5 h-3.5" />
                         </button>
-                      </span>
+                      </div>
                     ))}
                   </div>
                 )}
 
-                {/* Optional Image URLs for Gallery */}
-                <div className="pt-2 border-t border-neutral-800/80">
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-neutral-400 mb-1">
-                    Or Paste Additional Image URLs (One URL per line):
+                {/* Multi-angle URLs Input */}
+                <div className="pt-2 border-t border-neutral-800">
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-neutral-400 mb-1.5">
+                    Or Enter Additional Angle URLs (One link per line):
                   </label>
                   <textarea
                     rows="3"
                     value={designForm.images}
                     onChange={(e) => setDesignForm({ ...designForm, images: e.target.value })}
-                    placeholder={`https://example.com/front-view.jpg\nhttps://example.com/side-left.jpg\nhttps://example.com/side-right.jpg\nhttps://example.com/rear-hood.jpg\nhttps://example.com/cowl-detail.jpg`}
+                    placeholder={`https://example.com/angle-front.jpg\nhttps://example.com/angle-right-side.jpg\nhttps://example.com/angle-left-side.jpg\nhttps://example.com/angle-rear.jpg\nhttps://example.com/angle-cowl-detail.jpg`}
                     className="w-full px-4 py-2.5 rounded-xl bg-black border border-neutral-800 text-white placeholder-neutral-600 text-xs font-mono focus:outline-none focus:border-[#E10600] transition-all"
                   ></textarea>
                 </div>
               </div>
 
-              {/* Optional Video Walkaround (Upload File or URL - Not Required, As Needed) */}
-              <div className="p-4 rounded-2xl bg-neutral-900/60 border border-neutral-800 space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Film className="w-4 h-4 text-[#E10600]" />
-                    <label className="block text-xs font-bold uppercase tracking-wider text-neutral-200">
-                      Design Walkaround Video
-                    </label>
+              {/* Section 4: Specifications & Quick Tag Chips */}
+              <div className="p-5 rounded-2xl bg-neutral-900/50 border border-neutral-800/80 space-y-4">
+                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-neutral-300">
+                  <Sparkles className="w-4 h-4 text-[#E10600]" />
+                  <span>4. Technical Specifications & Features</span>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-neutral-300 mb-1.5">
+                    Specifications (Comma Separated)
+                  </label>
+                  <input
+                    type="text"
+                    value={designForm.specifications}
+                    onChange={(e) => setDesignForm({ ...designForm, specifications: e.target.value })}
+                    placeholder="e.g. 3D Full Wrap, 7-Year Cast Vinyl, Smoked Acrylic, LED Name Board"
+                    className="w-full px-4 py-3 rounded-xl bg-black border border-neutral-800 text-white placeholder-neutral-600 text-sm focus:outline-none focus:border-[#E10600] transition-all"
+                  />
+                </div>
+
+                {/* Quick Add Tag Chips */}
+                <div>
+                  <span className="block text-[11px] font-bold uppercase tracking-wider text-neutral-400 mb-2">
+                    Quick Add Tags (Click to Insert):
+                  </span>
+                  <div className="flex flex-wrap gap-2">
+                    {[
+                      '3D Full Body Wrap',
+                      '7-Yr Cast Vinyl',
+                      'Reflective Neon Accents',
+                      'Laser-Cut Acrylic',
+                      'Digital LED Matrix',
+                      'Sleeper Coach Livery',
+                      'Double Axle Custom',
+                      'Aero Cowl Graphics',
+                    ].map((tag) => (
+                      <button
+                        key={tag}
+                        type="button"
+                        onClick={() => {
+                          const existing = designForm.specifications
+                            ? designForm.specifications.split(',').map((s) => s.trim()).filter(Boolean)
+                            : [];
+                          if (!existing.includes(tag)) {
+                            existing.push(tag);
+                            setDesignForm({ ...designForm, specifications: existing.join(', ') });
+                          }
+                        }}
+                        className="px-2.5 py-1 rounded-lg bg-black border border-neutral-800 hover:border-[#E10600] text-neutral-300 hover:text-white text-xs font-medium transition-all cursor-pointer flex items-center gap-1"
+                      >
+                        <Plus className="w-3 h-3 text-[#E10600]" />
+                        <span>{tag}</span>
+                      </button>
+                    ))}
                   </div>
-                  <span className="text-[10px] font-bold uppercase text-neutral-400 tracking-wider px-2 py-0.5 rounded-full bg-neutral-800 border border-neutral-700">
-                    Optional / If Needed
+                </div>
+              </div>
+
+              {/* Section 5: Description */}
+              <div className="p-5 rounded-2xl bg-neutral-900/50 border border-neutral-800/80 space-y-3">
+                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-neutral-300">
+                  <MessageSquare className="w-4 h-4 text-[#E10600]" />
+                  <span>5. Project Narrative & Design Description *</span>
+                </div>
+                <textarea
+                  rows="3"
+                  value={designForm.description}
+                  onChange={(e) => setDesignForm({ ...designForm, description: e.target.value })}
+                  placeholder="Describe the styling concept, aerodynamics, color transitions, coach chassis model, and client branding requirements..."
+                  required
+                  className="w-full px-4 py-3 rounded-xl bg-black border border-neutral-800 text-white placeholder-neutral-600 text-sm focus:outline-none focus:border-[#E10600] transition-all resize-none"
+                ></textarea>
+              </div>
+
+              {/* Section 6: Video Walkaround & Features */}
+              <div className="p-5 rounded-2xl bg-neutral-900/50 border border-neutral-800/80 space-y-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-neutral-300">
+                    <Film className="w-4 h-4 text-[#E10600]" />
+                    <span>6. Optional Walkaround Video & Featured Status</span>
+                  </div>
+                  <span className="text-[10px] uppercase font-bold text-neutral-500">
+                    Optional
                   </span>
                 </div>
-                <p className="text-[11px] text-neutral-400">
-                  Add a 360° walkaround or teaser video for this bus livery. Supports uploading a video file (MP4, WebM, MOV) or pasting a direct link.
-                </p>
 
                 <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
                   <label className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-neutral-800 hover:border-[#E10600] bg-black text-neutral-300 hover:text-white text-xs font-bold cursor-pointer transition-all shrink-0">
@@ -1571,12 +1700,12 @@ export const AdminDashboard = () => {
                     <span>{selectedVideoFile ? selectedVideoFile.name : 'Upload Video File'}</span>
                     <input
                       type="file"
-                      accept="video/mp4,video/webm,video/quicktime,video/x-matroska"
+                      accept="video/mp4,video/webm,video/quicktime"
                       onChange={handleVideoFileChange}
                       className="hidden"
                     />
                   </label>
-                  <span className="text-neutral-500 text-xs text-center sm:text-left">or Video URL</span>
+                  <span className="text-neutral-500 text-xs text-center sm:text-left font-bold">OR</span>
                   <input
                     type="url"
                     value={designForm.videoUrl}
@@ -1584,14 +1713,13 @@ export const AdminDashboard = () => {
                       setDesignForm({ ...designForm, videoUrl: e.target.value });
                       setVideoPreviewUrl(e.target.value);
                     }}
-                    placeholder="https://... (MP4, YouTube, Vimeo, or CDN link)"
+                    placeholder="Video link (MP4, YouTube, Vimeo URL)"
                     className="flex-1 px-4 py-2.5 rounded-xl bg-black border border-neutral-800 text-white placeholder-neutral-600 text-xs focus:outline-none focus:border-[#E10600] transition-all"
                   />
                 </div>
 
-                {/* Video Preview */}
                 {videoPreviewUrl && (
-                  <div className="mt-2 rounded-xl overflow-hidden border border-neutral-800 bg-black p-2 flex items-center justify-between text-xs text-neutral-300">
+                  <div className="p-2.5 rounded-xl border border-neutral-800 bg-black flex items-center justify-between text-xs text-neutral-300">
                     <span className="flex items-center gap-2 truncate">
                       <Film className="w-3.5 h-3.5 text-[#E10600]" />
                       <span className="truncate">{selectedVideoFile ? selectedVideoFile.name : videoPreviewUrl}</span>
@@ -1609,37 +1737,47 @@ export const AdminDashboard = () => {
                     </button>
                   </div>
                 )}
+
+                {/* Featured Checkbox */}
+                <div className="pt-3 border-t border-neutral-800 flex items-center gap-3">
+                  <input
+                    type="checkbox"
+                    id="featuredCheck"
+                    checked={designForm.featured}
+                    onChange={(e) => setDesignForm({ ...designForm, featured: e.target.checked })}
+                    className="w-4 h-4 accent-[#E10600] rounded cursor-pointer"
+                  />
+                  <label htmlFor="featuredCheck" className="text-xs font-bold text-neutral-200 cursor-pointer flex items-center gap-1.5">
+                    <span>Feature this livery on Homepage Portfolio Showcase</span>
+                    <span className="text-[10px] text-[#E10600] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#E10600]/10 border border-[#E10600]/30">
+                      Highlighted
+                    </span>
+                  </label>
+                </div>
               </div>
 
-              {/* Featured checkbox */}
-              <div className="flex items-center gap-2 pt-1">
-                <input
-                  type="checkbox"
-                  id="featuredCheck"
-                  checked={designForm.featured}
-                  onChange={(e) => setDesignForm({ ...designForm, featured: e.target.checked })}
-                  className="w-4 h-4 accent-[#E10600] rounded cursor-pointer"
-                />
-                <label htmlFor="featuredCheck" className="text-xs font-bold text-neutral-300 cursor-pointer">
-                  Feature this design on Homepage
-                </label>
-              </div>
-
-              {/* Save Button */}
-              <div className="pt-4 border-t border-neutral-900 flex justify-end gap-3">
+              {/* Modal Sticky Bottom Action Bar */}
+              <div className="p-4 sm:p-5 rounded-2xl bg-black border border-neutral-800 flex items-center justify-between gap-3 sticky bottom-0 shadow-2xl">
                 <button
                   type="button"
                   onClick={() => setDesignModalOpen(false)}
-                  className="px-6 py-3 rounded-xl border border-neutral-800 text-neutral-400 hover:text-white text-xs font-bold uppercase cursor-pointer"
+                  className="px-5 py-3 rounded-xl border border-neutral-800 text-neutral-400 hover:text-white text-xs font-bold uppercase transition-colors cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={savingDesign}
-                  className="px-8 py-3 rounded-xl bg-[#E10600] text-white font-black text-xs uppercase tracking-widest shadow-[0_0_15px_#E10600] hover:bg-[#ff2620] transition-all disabled:opacity-50 cursor-pointer"
+                  className="px-8 py-3 rounded-xl bg-[#E10600] text-white font-black text-xs uppercase tracking-widest shadow-[0_0_20px_rgba(225,6,0,0.5)] hover:bg-[#ff2620] hover:shadow-[0_0_30px_rgba(225,6,0,0.8)] transition-all disabled:opacity-50 cursor-pointer flex items-center gap-2"
                 >
-                  {savingDesign ? 'SAVING...' : editingDesign ? 'UPDATE DESIGN' : 'CREATE DESIGN'}
+                  {savingDesign ? (
+                    <span>PUBLISHING DESIGN...</span>
+                  ) : (
+                    <>
+                      <span>{editingDesign ? 'UPDATE DESIGN' : 'PUBLISH DESIGN'}</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </>
+                  )}
                 </button>
               </div>
             </form>

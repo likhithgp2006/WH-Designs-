@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Search, Filter, Sparkles, FolderOpen } from 'lucide-react';
-import api from '../services/api';
+import api, { getLocalDesigns } from '../services/api';
 import { DesignCard } from '../components/DesignCard';
 import { LightboxModal } from '../components/LightboxModal';
 
@@ -42,15 +42,38 @@ export const PortfolioPage = () => {
           queryParams.append('search', searchQuery.trim());
         }
 
-        const res = await api.get(`/designs?${queryParams.toString()}`);
-        if (res.data && res.data.data) {
-          setDesigns(res.data.data);
-        } else {
-          setDesigns([]);
+        let remoteDesigns = [];
+        try {
+          const res = await api.get(`/designs?${queryParams.toString()}`);
+          if (res.data && res.data.data) {
+            remoteDesigns = res.data.data;
+          }
+        } catch (apiErr) {
+          console.warn('[PortfolioPage] API fetch note:', apiErr.message);
         }
+
+        const local = getLocalDesigns();
+        const mergedMap = new Map();
+        local.forEach((d) => mergedMap.set(d._id, d));
+        remoteDesigns.forEach((d) => mergedMap.set(d._id, d));
+
+        let allDesigns = Array.from(mergedMap.values());
+        if (activeCategory !== 'all') {
+          allDesigns = allDesigns.filter((d) => d.category === activeCategory);
+        }
+        if (searchQuery.trim()) {
+          const q = searchQuery.toLowerCase().trim();
+          allDesigns = allDesigns.filter((d) =>
+            (d.title && d.title.toLowerCase().includes(q)) ||
+            (d.clientName && d.clientName.toLowerCase().includes(q)) ||
+            (d.description && d.description.toLowerCase().includes(q))
+          );
+        }
+
+        setDesigns(allDesigns);
       } catch (err) {
-        console.warn('[PortfolioPage] Awaiting Supabase/database connection:', err.message);
-        setDesigns([]);
+        console.warn('[PortfolioPage] Fallback display:', err.message);
+        setDesigns(getLocalDesigns());
       } finally {
         setLoading(false);
       }
@@ -89,15 +112,15 @@ export const PortfolioPage = () => {
 
         {/* Filter Controls: Tabs + Search Bar */}
         <div className="flex flex-col md:flex-row items-center justify-between gap-6 mb-12 bg-neutral-950 p-4 rounded-3xl border border-neutral-800">
-          {/* Category Tabs */}
-          <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
+          {/* Category Tabs (Responsive Scroll on Mobile) */}
+          <div className="flex items-center gap-2 w-full md:w-auto overflow-x-auto no-scrollbar pb-1 md:pb-0">
             {categories.map((cat) => {
               const isActive = activeCategory === cat.id;
               return (
                 <button
                   key={cat.id}
                   onClick={() => handleCategoryChange(cat.id)}
-                  className={`px-5 py-2.5 rounded-full text-xs font-black uppercase tracking-wider transition-all duration-300 ${
+                  className={`whitespace-nowrap shrink-0 px-5 py-2.5 rounded-full text-xs font-black uppercase tracking-wider transition-all duration-300 cursor-pointer ${
                     isActive
                       ? 'bg-[#E10600] text-white shadow-[0_0_15px_rgba(225,6,0,0.5)]'
                       : 'text-neutral-400 hover:text-white hover:bg-neutral-900'

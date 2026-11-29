@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Eye, Sparkles, FolderKanban } from 'lucide-react';
-import api from '../services/api';
+import api, { getLocalDesigns } from '../services/api';
 import { DesignCard } from './DesignCard';
 import { LightboxModal } from './LightboxModal';
 
@@ -15,13 +15,27 @@ export const PortfolioPreview = () => {
     const fetchLatestDesigns = async () => {
       try {
         setLoading(true);
-        const res = await api.get('/designs?limit=6');
-        if (isMounted && res.data && res.data.data) {
-          setDesigns(res.data.data);
+        let remote = [];
+        try {
+          const res = await api.get('/designs?limit=6');
+          if (res.data && res.data.data) {
+            remote = res.data.data;
+          }
+        } catch (err) {
+          console.warn('[PortfolioPreview] API notice:', err.message);
+        }
+
+        const local = getLocalDesigns();
+        const mergedMap = new Map();
+        local.forEach((d) => mergedMap.set(d._id, d));
+        remote.forEach((d) => mergedMap.set(d._id, d));
+        const all = Array.from(mergedMap.values()).slice(0, 6);
+
+        if (isMounted) {
+          setDesigns(all);
         }
       } catch (err) {
-        console.warn('[PortfolioPreview] Awaiting Supabase/database connection:', err.message);
-        if (isMounted) setDesigns([]);
+        if (isMounted) setDesigns(getLocalDesigns().slice(0, 6));
       } finally {
         if (isMounted) setLoading(false);
       }

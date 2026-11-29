@@ -102,13 +102,13 @@ export const HeroSection = () => {
         </div>
 
         {/* Main Red Glowing Headline */}
-        <h1 className="text-4xl sm:text-6xl md:text-8xl font-black tracking-tight uppercase leading-[1.05] text-[#E10600] text-glow max-w-5xl">
+        <h1 className="text-3xl sm:text-5xl md:text-7xl lg:text-8xl font-black tracking-tight uppercase leading-[1.08] text-[#E10600] text-glow max-w-5xl break-words">
           CRAFTING HIGH-IMPACT AUTOMOTIVE DESIGN
         </h1>
 
         {/* Tagline Prominent Display */}
         <div className="mt-4 sm:mt-6 mb-6 inline-block">
-          <span className="text-xl sm:text-3xl md:text-4xl font-black uppercase tracking-[0.2em] text-white border-b-2 border-[#E10600] pb-2 drop-shadow-[0_4px_15px_rgba(0,0,0,0.9)]">
+          <span className="text-lg sm:text-2xl md:text-4xl font-black uppercase tracking-[0.15em] sm:tracking-[0.2em] text-white border-b-2 border-[#E10600] pb-2 drop-shadow-[0_4px_15px_rgba(0,0,0,0.9)]">
             "WORK HITS DIFFERENT"
           </span>
         </div>
