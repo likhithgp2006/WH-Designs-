@@ -80,10 +80,14 @@ app.get('/', (req, res) => {
 app.use(errorHandler);
 
 // Connect to Database and start server once ready
+let isConnected = false;
 const startServer = async () => {
   try {
-    await connectDB();
-    await seedDB(true);
+    if (!isConnected) {
+      await connectDB();
+      await seedDB(true);
+      isConnected = true;
+    }
 
     const PORT = process.env.PORT || 5000;
     app.listen(PORT, () => {
@@ -99,7 +103,26 @@ const startServer = async () => {
   }
 };
 
-startServer();
+// Ensure database connection for serverless / service invocations
+app.use(async (req, res, next) => {
+  if (!isConnected) {
+    try {
+      await connectDB();
+      isConnected = true;
+    } catch (e) {
+      console.error('[DB Middleware Error]:', e.message);
+    }
+  }
+  next();
+});
+
+// Export app for serverless / Vercel service wrappers
+module.exports = app;
+
+// Start server if run directly
+if (require.main === module || !process.env.VERCEL) {
+  startServer();
+}
 
 // Handle unhandled promise rejections
 process.on('unhandledRejection', (err) => {
