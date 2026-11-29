@@ -102,6 +102,7 @@ const seedDB = async (auto = false) => {
 };
 
 module.exports = seedDB;
+module.exports.officialTeam = officialTeam;
 
 if (require.main === module) {
   require('dotenv').config();

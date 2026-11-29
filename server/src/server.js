@@ -48,15 +48,34 @@ app.use(
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
+// Ensure database connection for serverless / service invocations (BEFORE routes)
+app.use(async (req, res, next) => {
+  try {
+    await connectDB();
+  } catch (e) {
+    console.warn('[DB Middleware Warning]:', e.message);
+  }
+  next();
+});
+
 // Serve static uploads
 app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 
-// Mount API routes
+// Mount API routes (support both /api/* and root paths)
 app.use('/api/auth', authRoutes);
+app.use('/auth', authRoutes);
+
 app.use('/api/designs', designRoutes);
+app.use('/designs', designRoutes);
+
 app.use('/api/contact', contactRoutes);
+app.use('/contact', contactRoutes);
+
 app.use('/api/stats', statsRoutes);
+app.use('/stats', statsRoutes);
+
 app.use('/api/team', teamRoutes);
+app.use('/team', teamRoutes);
 
 // Health check / API Index
 app.get('/', (req, res) => {
@@ -102,19 +121,6 @@ const startServer = async () => {
     process.exit(1);
   }
 };
-
-// Ensure database connection for serverless / service invocations
-app.use(async (req, res, next) => {
-  if (!isConnected) {
-    try {
-      await connectDB();
-      isConnected = true;
-    } catch (e) {
-      console.error('[DB Middleware Error]:', e.message);
-    }
-  }
-  next();
-});
 
 // Export app for serverless / Vercel service wrappers
 module.exports = app;

@@ -16,8 +16,8 @@ export const LoginPage = () => {
 
   // Form fields
   const [name, setName] = useState('');
-  const [email, setEmail] = useState('admin@whdesigns.com');
-  const [password, setPassword] = useState('Admin@123');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
 
   // Forgot password modal state
   const [forgotModalOpen, setForgotModalOpen] = useState(false);
@@ -151,7 +151,7 @@ export const LoginPage = () => {
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="admin@whdesigns.com"
+                placeholder="name@company.com"
                 required
                 className="w-full pl-11 pr-4 py-3 rounded-xl bg-black border border-neutral-800 text-white placeholder-neutral-600 text-sm focus:outline-none focus:border-[#E10600] focus:ring-1 focus:ring-[#E10600] transition-all"
               />
@@ -212,22 +212,11 @@ export const LoginPage = () => {
           </button>
         </form>
 
-        {/* Master Admin Single Account Protocol */}
+        {/* Single Admin Access Notice */}
         <div className="mt-6 pt-6 border-t border-neutral-900 text-center">
-          <div className="p-3 rounded-xl border border-neutral-800 bg-neutral-900/60 text-xs text-neutral-300 space-y-1.5">
-            <div className="flex items-center justify-between">
-              <span className="font-bold text-neutral-400">Master Admin:</span>
-              <span className="font-mono text-white text-[11px]">admin@whdesigns.com</span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="font-bold text-neutral-400">Default Password:</span>
-              <span className="font-mono text-[#E10600] text-[11px] font-bold">Admin@123</span>
-            </div>
-          </div>
-          <div className="mt-3">
-            <span className="text-[11px] text-neutral-500">
-              Single Master Administrator System Active • Secured by Bcrypt & JWT
-            </span>
+          <div className="flex items-center justify-center gap-2 text-neutral-500 text-[11px]">
+            <Shield className="w-3.5 h-3.5 text-[#E10600]" />
+            <span>Authorized Personnel Access Only • Encrypted Portal</span>
           </div>
         </div>
       </div>
@@ -259,7 +248,7 @@ export const LoginPage = () => {
                   type="email"
                   value={forgotEmail}
                   onChange={(e) => setForgotEmail(e.target.value)}
-                  placeholder="admin@whdesigns.com"
+                  placeholder="name@company.com"
                   required
                   className="w-full px-4 py-3 rounded-xl bg-black border border-neutral-800 text-white placeholder-neutral-600 text-sm focus:outline-none focus:border-[#E10600] transition-all"
                 />
