@@ -8,6 +8,9 @@ const {
   getAuthStatus,
   forgotPassword,
   resetPassword,
+  getAdmins,
+  createAdmin,
+  deleteAdmin,
 } = require('../controllers/authController');
 const { protect } = require('../middleware/authMiddleware');
 
@@ -27,5 +30,10 @@ router.post('/login', authLimiter, login);
 router.get('/me', protect, getMe);
 router.post('/forgot-password', authLimiter, forgotPassword);
 router.post('/reset-password/:resetToken', resetPassword);
+
+// Admin Account Management (Protected)
+router.get('/admins', protect, getAdmins);
+router.post('/admins', protect, createAdmin);
+router.delete('/admins/:id', protect, deleteAdmin);
 
 module.exports = router;

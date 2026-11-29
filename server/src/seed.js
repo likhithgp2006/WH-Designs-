@@ -12,8 +12,8 @@ const officialTeam = [
     position: 'manager',
     photoUrl: '/assets/team/manager.jpg',
     bio: 'Handles client requirements, project planning, team coordination, and business operations. Ensures smooth execution and timely delivery of bus body graphic design projects.',
-    phone: '8050734895/ 7975570965',
-    email: 'bisajgowdal@gmail.com',
+    phone: '8050734895',
+    email: 'witcherdesigne@gmail.com',
     socialLinks: {
       instagram: 'https://www.instagram.com/bisaj_gowda18___',
     },
@@ -25,6 +25,8 @@ const officialTeam = [
     position: 'head-designer',
     photoUrl: '/assets/team/designer2.jpg',
     bio: 'Specializes in creative bus body graphic designing. Creates attractive vehicle wraps, custom graphics, branding layouts, and eye-catching designs that give buses a unique appearance.',
+    phone: '7975841156',
+    email: 'witcherdesigne@gmail.com',
     socialLinks: {
       instagram: 'https://www.instagram.com/itz_anoop_ca',
     },
@@ -37,6 +39,7 @@ const officialTeam = [
     photoUrl: '/assets/team/designer1.jpg',
     bio: 'Assists in creating and editing bus exterior graphics, vehicle wraps, and branding designs. Supports layout development, colour selection, and design execution.',
     phone: '7975570965',
+    email: 'witcherdesigne@gmail.com',
     socialLinks: {
       instagram: 'https://www.instagram.com/__ayushhhh___289',
     },

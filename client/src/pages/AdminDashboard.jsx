@@ -24,6 +24,10 @@ import {
   Film,
   Video,
   ImageIcon,
+  Shield,
+  UserPlus,
+  KeyRound,
+  Lock,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -95,6 +99,18 @@ export const AdminDashboard = () => {
   const [teamPhotoPreview, setTeamPhotoPreview] = useState('');
   const [savingTeamMember, setSavingTeamMember] = useState(false);
 
+  // Admin Accounts Management State
+  const [admins, setAdmins] = useState([]);
+  const [loadingAdmins, setLoadingAdmins] = useState(false);
+  const [adminModalOpen, setAdminModalOpen] = useState(false);
+  const [adminForm, setAdminForm] = useState({
+    name: '',
+    email: '',
+    password: '',
+    confirmPassword: '',
+  });
+  const [savingAdmin, setSavingAdmin] = useState(false);
+
   // Protect route
   useEffect(() => {
     if (!isAuthenticated) {
@@ -108,6 +124,7 @@ export const AdminDashboard = () => {
     fetchDesigns();
     fetchEnquiries();
     fetchTeam();
+    fetchAdmins();
   }, []);
 
   const fetchStats = async () => {
@@ -160,6 +177,66 @@ export const AdminDashboard = () => {
       console.warn('[Dashboard] Team fetch failed:', err.message);
     } finally {
       setLoadingTeam(false);
+    }
+  };
+
+  const fetchAdmins = async () => {
+    setLoadingAdmins(true);
+    try {
+      const res = await api.get('/auth/admins');
+      if (res.data && res.data.admins) {
+        setAdmins(res.data.admins);
+      }
+    } catch (err) {
+      console.warn('[Dashboard] Admins fetch failed:', err.message);
+    } finally {
+      setLoadingAdmins(false);
+    }
+  };
+
+  const handleCreateAdmin = async (e) => {
+    e.preventDefault();
+    if (!adminForm.name.trim() || !adminForm.email.trim() || !adminForm.password.trim()) {
+      toast.error('Name, email and password are required');
+      return;
+    }
+    if (adminForm.password.length < 6) {
+      toast.error('Password must be at least 6 characters long');
+      return;
+    }
+    if (adminForm.password !== adminForm.confirmPassword) {
+      toast.error('Passwords do not match');
+      return;
+    }
+
+    setSavingAdmin(true);
+    try {
+      const res = await api.post('/auth/admins', {
+        name: adminForm.name,
+        email: adminForm.email,
+        password: adminForm.password,
+      });
+      toast.success(res.data?.message || 'New admin account created successfully!');
+      setAdminModalOpen(false);
+      setAdminForm({ name: '', email: '', password: '', confirmPassword: '' });
+      fetchAdmins();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to create admin');
+    } finally {
+      setSavingAdmin(false);
+    }
+  };
+
+  const handleDeleteAdmin = async (adminId, adminName) => {
+    if (!window.confirm(`Are you sure you want to delete admin account for ${adminName}?`)) {
+      return;
+    }
+    try {
+      const res = await api.delete(`/auth/admins/${adminId}`);
+      toast.success(res.data?.message || 'Admin account deleted');
+      fetchAdmins();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to delete admin');
     }
   };
 
@@ -537,6 +614,19 @@ export const AdminDashboard = () => {
             }`}
           >
             Team ({team.length})
+          </button>
+          <button
+            onClick={() => {
+              setActiveTab('admins');
+              fetchAdmins();
+            }}
+            className={`flex-1 min-w-[90px] py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
+              activeTab === 'admins'
+                ? 'bg-[#E10600] text-white shadow-[0_0_12px_#E10600]'
+                : 'text-neutral-400 hover:text-white'
+            }`}
+          >
+            Admins ({admins.length})
           </button>
         </div>
 
@@ -1142,6 +1232,122 @@ export const AdminDashboard = () => {
             )}
           </div>
         )}
+
+        {/* TAB 5: ADMIN ACCOUNTS */}
+        {activeTab === 'admins' && (
+          <div className="space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-neutral-950 p-6 rounded-3xl border border-neutral-800">
+              <div>
+                <h3 className="text-xl font-black uppercase text-white flex items-center gap-2">
+                  <Shield className="w-5 h-5 text-[#E10600]" />
+                  Authorized Studio Administrators
+                </h3>
+                <p className="text-xs text-neutral-400 mt-1">
+                  Manage accounts with access to the WH Designs portal. Multi-layer encryption and brute-force lockout defenses are active on all accounts.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setAdminForm({ name: '', email: '', password: '', confirmPassword: '' });
+                  setAdminModalOpen(true);
+                }}
+                className="px-6 py-3 rounded-full bg-[#E10600] text-white font-black text-xs uppercase tracking-widest shadow-[0_0_15px_#E10600] hover:bg-[#ff201a] transition-all flex items-center gap-2 cursor-pointer self-start sm:self-auto shrink-0"
+              >
+                <UserPlus className="w-4 h-4" />
+                <span>+ Create New Admin</span>
+              </button>
+            </div>
+
+            {loadingAdmins ? (
+              <div className="py-20 text-center">
+                <div className="inline-block w-8 h-8 border-2 border-[#E10600] border-t-transparent rounded-full animate-spin"></div>
+                <p className="text-xs text-neutral-500 mt-4">Loading administrator accounts...</p>
+              </div>
+            ) : admins.length > 0 ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {admins.map((adm) => {
+                  const isCurrent = adm.id === user?.id || adm.email === user?.email;
+                  return (
+                    <div
+                      key={adm.id}
+                      className="p-6 rounded-3xl bg-neutral-950 border border-neutral-800 hover:border-[#E10600]/40 transition-all flex flex-col justify-between"
+                    >
+                      <div>
+                        <div className="flex items-center justify-between mb-4">
+                          <div className="w-12 h-12 rounded-2xl bg-black border border-neutral-800 flex items-center justify-center text-[#E10600] shadow-[0_0_15px_rgba(225,6,0,0.2)] font-black text-lg">
+                            {adm.name.charAt(0).toUpperCase()}
+                          </div>
+                          <span className="px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-[#E10600]/10 text-[#E10600] border border-[#E10600]/30">
+                            {adm.role || 'Admin'}
+                          </span>
+                        </div>
+
+                        <h4 className="text-lg font-bold text-white mb-1">{adm.name}</h4>
+                        <p className="text-xs font-mono text-neutral-400 mb-4">{adm.email}</p>
+
+                        <div className="space-y-2 pt-3 border-t border-neutral-900 text-[11px] text-neutral-400">
+                          <div className="flex items-center justify-between">
+                            <span>Security Layer:</span>
+                            <span className="text-emerald-400 font-bold">HMAC + 12x Bcrypt</span>
+                          </div>
+                          <div className="flex items-center justify-between">
+                            <span>Lockout Defense:</span>
+                            <span className="text-neutral-300 font-bold">5 Attempts Max</span>
+                          </div>
+                          <div className="flex items-center justify-between">
+                            <span>Status:</span>
+                            {adm.isLocked ? (
+                              <span className="text-red-500 font-bold">Locked Out (Active)</span>
+                            ) : (
+                              <span className="text-emerald-400 font-bold flex items-center gap-1">
+                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                                Active & Secure
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="mt-6 pt-4 border-t border-neutral-900 flex items-center justify-between">
+                        {isCurrent ? (
+                          <span className="text-[10px] uppercase font-bold text-neutral-500 italic">
+                            Current Session (You)
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteAdmin(adm.id, adm.name)}
+                            className="px-3 py-1.5 rounded-lg bg-neutral-900 hover:bg-red-700 text-neutral-400 hover:text-white text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ml-auto"
+                            title="Delete Admin Account"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            <span>Remove</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="py-20 text-center bg-neutral-950 rounded-3xl border border-neutral-900 p-8">
+                <Shield className="w-12 h-12 text-[#E10600] mx-auto mb-4" />
+                <h3 className="text-lg font-bold text-white">No Additional Admins Found</h3>
+                <p className="text-xs text-neutral-400 mt-1 mb-6">
+                  Create another administrator to share studio portal access.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setAdminModalOpen(true)}
+                  className="px-6 py-2.5 rounded-full bg-[#E10600] text-white text-xs font-bold uppercase tracking-wider cursor-pointer"
+                >
+                  Create Admin
+                </button>
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* CREATE / EDIT DESIGN MODAL */}
@@ -1647,6 +1853,115 @@ export const AdminDashboard = () => {
                     : editingTeamMember
                     ? 'UPDATE MEMBER'
                     : 'ADD MEMBER'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* CREATE NEW ADMIN MODAL */}
+      {adminModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+          <div className="relative w-full max-w-lg rounded-3xl bg-neutral-950 border border-[#E10600]/50 p-8 sm:p-10 shadow-[0_0_50px_rgba(225,6,0,0.35)] my-8">
+            <button
+              onClick={() => setAdminModalOpen(false)}
+              className="absolute top-5 right-5 text-neutral-400 hover:text-white cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            <div className="flex items-center gap-3 mb-2">
+              <div className="w-10 h-10 rounded-xl bg-[#E10600]/20 text-[#E10600] flex items-center justify-center">
+                <UserPlus className="w-5 h-5" />
+              </div>
+              <h2 className="text-xl sm:text-2xl font-black uppercase text-white">
+                CREATE NEW <span className="text-[#E10600]">ADMIN</span>
+              </h2>
+            </div>
+            <p className="text-xs text-neutral-400 mb-6">
+              Create an authorized administrator account to manage designs, inquiries, and vehicle configurations.
+            </p>
+
+            <form onSubmit={handleCreateAdmin} className="space-y-4">
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-neutral-300 mb-1.5">
+                  Full Name *
+                </label>
+                <input
+                  type="text"
+                  value={adminForm.name}
+                  onChange={(e) => setAdminForm({ ...adminForm, name: e.target.value })}
+                  placeholder="e.g. Ayush Chinchu"
+                  required
+                  className="w-full px-4 py-3 rounded-xl bg-black border border-neutral-800 text-white placeholder-neutral-600 text-sm focus:outline-none focus:border-[#E10600] transition-all"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-neutral-300 mb-1.5">
+                  Admin Email Address *
+                </label>
+                <input
+                  type="email"
+                  value={adminForm.email}
+                  onChange={(e) => setAdminForm({ ...adminForm, email: e.target.value })}
+                  placeholder="e.g. ayush@whdesigns.com"
+                  required
+                  className="w-full px-4 py-3 rounded-xl bg-black border border-neutral-800 text-white placeholder-neutral-600 text-sm focus:outline-none focus:border-[#E10600] transition-all"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-neutral-300 mb-1.5">
+                  Admin Password (Min 6 Characters) *
+                </label>
+                <input
+                  type="password"
+                  value={adminForm.password}
+                  onChange={(e) => setAdminForm({ ...adminForm, password: e.target.value })}
+                  placeholder="••••••••••••"
+                  required
+                  className="w-full px-4 py-3 rounded-xl bg-black border border-neutral-800 text-white placeholder-neutral-600 text-sm focus:outline-none focus:border-[#E10600] transition-all font-mono"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-neutral-300 mb-1.5">
+                  Confirm Password *
+                </label>
+                <input
+                  type="password"
+                  value={adminForm.confirmPassword}
+                  onChange={(e) => setAdminForm({ ...adminForm, confirmPassword: e.target.value })}
+                  placeholder="••••••••••••"
+                  required
+                  className="w-full px-4 py-3 rounded-xl bg-black border border-neutral-800 text-white placeholder-neutral-600 text-sm focus:outline-none focus:border-[#E10600] transition-all font-mono"
+                />
+              </div>
+
+              {/* Security Shield Notice */}
+              <div className="p-3 rounded-xl bg-neutral-900 border border-neutral-800 flex items-start gap-3">
+                <Shield className="w-4 h-4 text-[#E10600] shrink-0 mt-0.5" />
+                <p className="text-[11px] text-neutral-400 leading-relaxed">
+                  The password will be encrypted with server-side HMAC-SHA256 pepper + 12-round bcrypt hash. Lockout protection (15-min lockout after 5 failed attempts) will apply automatically.
+                </p>
+              </div>
+
+              <div className="pt-4 border-t border-neutral-900 flex justify-end gap-3">
+                <button
+                  type="button"
+                  onClick={() => setAdminModalOpen(false)}
+                  className="px-6 py-3 rounded-xl border border-neutral-800 text-neutral-400 hover:text-white text-xs font-bold uppercase cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingAdmin}
+                  className="px-8 py-3 rounded-xl bg-[#E10600] text-white font-black text-xs uppercase tracking-widest shadow-[0_0_15px_#E10600] hover:bg-[#ff2620] transition-all disabled:opacity-50 cursor-pointer"
+                >
+                  {savingAdmin ? 'CREATING...' : 'CREATE ADMIN'}
                 </button>
               </div>
             </form>

@@ -286,3 +286,126 @@ exports.resetPassword = async (req, res, next) => {
     next(error);
   }
 };
+
+// @desc    Get all admin accounts
+// @route   GET /api/auth/admins
+// @access  Private (Admin only)
+exports.getAdmins = async (req, res, next) => {
+  try {
+    const admins = await User.find({ role: 'admin' })
+      .select('-password')
+      .sort({ createdAt: -1 });
+
+    res.status(200).json({
+      success: true,
+      count: admins.length,
+      admins: admins.map((a) => ({
+        id: a._id,
+        name: a.name,
+        email: a.email,
+        role: a.role,
+        createdAt: a.createdAt,
+        loginAttempts: a.loginAttempts || 0,
+        isLocked: a.isLocked || false,
+      })),
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Create a new admin account
+// @route   POST /api/auth/admins
+// @access  Private (Admin only)
+exports.createAdmin = async (req, res, next) => {
+  try {
+    const { name, email, password } = req.body;
+
+    if (!name || !email || !password) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide full name, email address, and password for the new admin',
+      });
+    }
+
+    if (password.length < 6) {
+      return res.status(400).json({
+        success: false,
+        message: 'Admin password must be at least 6 characters long',
+      });
+    }
+
+    const cleanEmail = email.toLowerCase().trim();
+    const existing = await User.findOne({ email: cleanEmail });
+    if (existing) {
+      return res.status(400).json({
+        success: false,
+        message: `An account with email ${cleanEmail} already exists`,
+      });
+    }
+
+    const newAdmin = await User.create({
+      name: name.trim(),
+      email: cleanEmail,
+      password,
+      role: 'admin',
+    });
+
+    res.status(201).json({
+      success: true,
+      message: `Admin account for ${newAdmin.name} created successfully!`,
+      admin: {
+        id: newAdmin._id,
+        name: newAdmin.name,
+        email: newAdmin.email,
+        role: newAdmin.role,
+        createdAt: newAdmin.createdAt,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Delete an admin account
+// @route   DELETE /api/auth/admins/:id
+// @access  Private (Admin only)
+exports.deleteAdmin = async (req, res, next) => {
+  try {
+    const adminId = req.params.id;
+
+    // Prevent deleting own logged in account
+    if (adminId === req.user.id.toString()) {
+      return res.status(400).json({
+        success: false,
+        message: 'You cannot delete your own logged-in admin account',
+      });
+    }
+
+    const admin = await User.findById(adminId);
+    if (!admin) {
+      return res.status(404).json({
+        success: false,
+        message: 'Admin account not found',
+      });
+    }
+
+    // Ensure at least one admin remains
+    const totalAdmins = await User.countDocuments({ role: 'admin' });
+    if (totalAdmins <= 1) {
+      return res.status(400).json({
+        success: false,
+        message: 'Cannot delete the only existing admin account',
+      });
+    }
+
+    await User.findByIdAndDelete(adminId);
+
+    res.status(200).json({
+      success: true,
+      message: `Admin account for ${admin.name} (${admin.email}) was successfully deleted`,
+    });
+  } catch (error) {
+    next(error);
+  }
+};

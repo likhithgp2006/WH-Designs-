@@ -66,11 +66,12 @@ export const Footer = () => {
                 <Instagram className="w-4 h-4" />
               </a>
               <a
-                href="https://wa.me/918050734895"
+                href="https://wa.me/917975841156"
                 target="_blank"
                 rel="noreferrer"
                 className="w-9 h-9 rounded-full bg-neutral-950 border border-neutral-800 flex items-center justify-center text-neutral-400 hover:text-white hover:border-[#E10600] hover:bg-[#E10600]/10 transition-all shadow-[0_0_10px_rgba(0,0,0,0.5)] cursor-pointer"
-                aria-label="WhatsApp"
+                aria-label="WhatsApp Anoop"
+                title="WhatsApp Anoop"
               >
                 <MessageSquare className="w-4 h-4" />
               </a>
@@ -167,19 +168,22 @@ export const Footer = () => {
             <ul className="space-y-4 text-xs sm:text-sm text-neutral-400">
               <li className="flex items-start gap-3">
                 <Phone className="w-4 h-4 text-[#E10600] shrink-0 mt-0.5" />
-                <div>
+                <div className="space-y-1">
                   <a href="tel:8050734895" className="hover:text-white transition-colors block">
                     +91 80507 34895 <span className="text-xs text-neutral-500">(Bisaj Gowda)</span>
                   </a>
-                  <a href="tel:7975570965" className="hover:text-white transition-colors block text-neutral-400 text-xs mt-0.5">
-                    +91 79755 70965 <span className="text-neutral-500">(Studio / Anoop)</span>
+                  <a href="tel:7975570965" className="hover:text-white transition-colors block text-neutral-300 text-xs">
+                    +91 79755 70965 <span className="text-neutral-500">(Ayush)</span>
+                  </a>
+                  <a href="tel:7975841156" className="hover:text-white transition-colors block text-neutral-300 text-xs">
+                    +91 79758 41156 <span className="text-neutral-500">(Anoop - Head Designer)</span>
                   </a>
                 </div>
               </li>
               <li className="flex items-start gap-3">
                 <Mail className="w-4 h-4 text-[#E10600] shrink-0 mt-0.5" />
-                <a href="mailto:bisajgowdal@gmail.com" className="hover:text-white transition-colors">
-                  bisajgowdal@gmail.com
+                <a href="mailto:witcherdesigne@gmail.com" className="hover:text-white transition-colors">
+                  witcherdesigne@gmail.com
                 </a>
               </li>
               <li className="flex items-start gap-3">

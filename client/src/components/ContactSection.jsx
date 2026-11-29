@@ -87,7 +87,7 @@ export const ContactSection = () => {
 
         {/* 3 Animated Contact Details Cards */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-16">
-          {/* Card 1: Direct Contact Numbers (Bisaj Gowda & Anoop) */}
+          {/* Card 1: Direct Contact Numbers (Bisaj Gowda, Ayush, Anoop) */}
           <div className="group p-8 rounded-3xl bg-neutral-950 border border-neutral-800 hover:border-[#E10600] hover:shadow-[0_0_25px_rgba(225,6,0,0.3)] transition-all duration-300 flex flex-col items-center text-center">
             <div className="w-16 h-16 rounded-2xl bg-black border border-neutral-800 flex items-center justify-center text-[#E10600] mb-5 group-hover:scale-110 group-hover:bg-[#E10600] group-hover:text-white transition-all shadow-[0_0_15px_rgba(225,6,0,0.2)]">
               <Phone className="w-7 h-7" />
@@ -98,15 +98,21 @@ export const ContactSection = () => {
             <div className="space-y-1 mb-2">
               <a
                 href="tel:8050734895"
-                className="block text-base font-bold text-white hover:text-[#E10600] transition-colors"
+                className="block text-sm sm:text-base font-bold text-white hover:text-[#E10600] transition-colors"
               >
                 +91 80507 34895 <span className="text-xs text-neutral-400 font-normal">(Bisaj Gowda)</span>
               </a>
               <a
                 href="tel:7975570965"
-                className="block text-base font-bold text-white hover:text-[#E10600] transition-colors"
+                className="block text-sm sm:text-base font-bold text-white hover:text-[#E10600] transition-colors"
               >
-                +91 79755 70965 <span className="text-xs text-neutral-400 font-normal">(Studio Line / Anoop)</span>
+                +91 79755 70965 <span className="text-xs text-neutral-400 font-normal">(Ayush)</span>
+              </a>
+              <a
+                href="tel:7975841156"
+                className="block text-sm sm:text-base font-bold text-white hover:text-[#E10600] transition-colors"
+              >
+                +91 79758 41156 <span className="text-xs text-neutral-400 font-normal">(Anoop - Head Designer)</span>
               </a>
             </div>
             <p className="text-xs text-neutral-400">
@@ -116,7 +122,7 @@ export const ContactSection = () => {
 
           {/* Card 2: Email */}
           <a
-            href="mailto:bisajgowdal@gmail.com"
+            href="mailto:witcherdesigne@gmail.com"
             className="group p-8 rounded-3xl bg-neutral-950 border border-neutral-800 hover:border-[#E10600] hover:shadow-[0_0_25px_rgba(225,6,0,0.3)] transition-all duration-300 flex flex-col items-center text-center"
           >
             <div className="w-16 h-16 rounded-2xl bg-black border border-neutral-800 flex items-center justify-center text-[#E10600] mb-5 group-hover:scale-110 group-hover:bg-[#E10600] group-hover:text-white transition-all shadow-[0_0_15px_rgba(225,6,0,0.2)]">
@@ -126,16 +132,16 @@ export const ContactSection = () => {
               Email Studio
             </span>
             <h3 className="text-base sm:text-lg font-bold text-white mb-2 group-hover:text-[#E10600] transition-colors">
-              bisajgowdal@gmail.com
+              witcherdesigne@gmail.com
             </h3>
             <p className="text-xs text-neutral-400">
               Direct response for quotes & requirements
             </p>
           </a>
 
-          {/* Card 3: WhatsApp Chat */}
+          {/* Card 3: WhatsApp Chat (Anoop) */}
           <a
-            href="https://wa.me/918050734895?text=Hello%20WH%20Designs,%20I%20am%20interested%20in%20bus%20exterior%20designs"
+            href="https://wa.me/917975841156?text=Hello%20Anoop,%20I%20am%20interested%20in%20WH%20Designs%20bus%20exterior%20designs"
             target="_blank"
             rel="noreferrer"
             className="group p-8 rounded-3xl bg-neutral-950 border border-neutral-800 hover:border-[#E10600] hover:shadow-[0_0_25px_rgba(225,6,0,0.3)] transition-all duration-300 flex flex-col items-center text-center"
@@ -147,10 +153,10 @@ export const ContactSection = () => {
               WhatsApp Chat
             </span>
             <h3 className="text-lg font-bold text-white mb-2 group-hover:text-[#E10600] transition-colors">
-              +91 80507 34895
+              +91 79758 41156
             </h3>
             <p className="text-xs text-neutral-400">
-              Instant design consultation & quote
+              Chat directly with Anoop on WhatsApp
             </p>
           </a>
         </div>
@@ -212,7 +218,7 @@ export const ContactSection = () => {
                       value={formData.phone}
                       onChange={handleChange}
                       required
-                      placeholder="+91 80507 34895"
+                      placeholder="+91 79758 41156"
                       className="w-full px-4 py-3 rounded-xl bg-black border border-neutral-800 text-white placeholder-neutral-600 focus:outline-none focus:border-[#E10600] focus:ring-1 focus:ring-[#E10600] transition-all text-sm"
                     />
                   </div>
