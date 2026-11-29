@@ -13,16 +13,51 @@ const getInitials = (name) => {
     .join('');
 };
 
-// Component for member photo with missing photo fallback
+// Component for member photo with missing photo fallback & anti-download / anti-screenshot protection
 const MemberAvatar = ({ photoUrl, name, sizeClass = 'w-36 h-36' }) => {
   const [imgError, setImgError] = useState(false);
+  const [screenshotBlocked, setScreenshotBlocked] = useState(false);
+  const [rightClickWarning, setRightClickWarning] = useState(false);
 
   useEffect(() => {
     setImgError(false);
   }, [photoUrl]);
 
+  // Anti-screenshot & Print-Screen protection listener
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (
+        e.key === 'PrintScreen' ||
+        (e.ctrlKey && e.key === 'p') ||
+        (e.ctrlKey && e.shiftKey && (e.key === 'I' || e.key === 'S')) ||
+        (e.metaKey && e.shiftKey && (e.key === '3' || e.key === '4' || e.key === '5'))
+      ) {
+        setScreenshotBlocked(true);
+        setTimeout(() => setScreenshotBlocked(false), 3000);
+      }
+    };
+
+    // When screen snippet tool or window loses focus during capture attempt, blur photos
+    const handleWindowBlur = () => {
+      setScreenshotBlocked(true);
+      setTimeout(() => setScreenshotBlocked(false), 2000);
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('blur', handleWindowBlur);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('blur', handleWindowBlur);
+    };
+  }, []);
+
+  const handleContextMenu = (e) => {
+    e.preventDefault();
+    setRightClickWarning(true);
+    setTimeout(() => setRightClickWarning(false), 2500);
+  };
+
   // Adjust object-position for optimal portrait alignment
-  // Anoop (designer2.jpg) & Ayush (designer1.jpg) tuned for crisp, centered headshots
   const isAnoop = name.toLowerCase().includes('anoop');
   const isAyush = name.toLowerCase().includes('ayush');
   const objectPositionClass = isAnoop
@@ -32,19 +67,56 @@ const MemberAvatar = ({ photoUrl, name, sizeClass = 'w-36 h-36' }) => {
     : 'object-center';
 
   return (
-    <div className={`relative ${sizeClass} mx-auto mb-6 shrink-0`}>
+    <div
+      className={`relative ${sizeClass} mx-auto mb-6 shrink-0 select-none`}
+      onContextMenu={handleContextMenu}
+    >
       {/* Red glowing backdrop halo */}
       <div className="absolute -inset-1.5 rounded-full bg-[#E10600]/30 blur-md pointer-events-none group-hover:bg-[#E10600]/60 transition-all duration-500"></div>
 
-      <div className="relative w-full h-full rounded-full overflow-hidden border-2 border-[#E10600] shadow-[0_0_20px_rgba(225,6,0,0.45)] bg-neutral-950 flex items-center justify-center p-0.5">
+      <div className="relative w-full h-full rounded-full overflow-hidden border-2 border-[#E10600] shadow-[0_0_20px_rgba(225,6,0,0.45)] bg-neutral-950 flex items-center justify-center p-0.5 select-none">
         {!imgError && photoUrl ? (
-          <img
-            src={photoUrl}
-            alt={name}
-            onError={() => setImgError(true)}
-            className={`w-full h-full object-cover rounded-full ${objectPositionClass} transition-transform duration-700 group-hover:scale-105 filter brightness-95 group-hover:brightness-105`}
-            loading="lazy"
-          />
+          <>
+            <img
+              src={photoUrl}
+              alt={name}
+              draggable="false"
+              onDragStart={(e) => e.preventDefault()}
+              onContextMenu={(e) => e.preventDefault()}
+              onError={() => setImgError(true)}
+              className={`w-full h-full object-cover rounded-full ${objectPositionClass} transition-all duration-500 group-hover:scale-105 pointer-events-none select-none ${
+                screenshotBlocked ? 'blur-xl contrast-200' : 'filter brightness-95 group-hover:brightness-105'
+              }`}
+              loading="lazy"
+            />
+
+            {/* Anti-download Transparent Protection Shield */}
+            <div
+              onContextMenu={handleContextMenu}
+              onDragStart={(e) => e.preventDefault()}
+              className="absolute inset-0 z-10 bg-transparent cursor-default select-none rounded-full"
+            ></div>
+
+            {/* Security Digital Watermark Pattern across profile picture */}
+            <div className="absolute inset-0 z-15 pointer-events-none rounded-full flex flex-col justify-end items-center pb-2 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-60 group-hover:opacity-80 transition-opacity">
+              <span className="text-[8px] font-black tracking-widest text-neutral-300 uppercase drop-shadow-[0_1px_3px_rgba(0,0,0,1)]">
+                WH STUDIO
+              </span>
+            </div>
+
+            {/* Screenshot / Copy Protection Warning Overlay */}
+            {(screenshotBlocked || rightClickWarning) && (
+              <div className="absolute inset-0 z-20 rounded-full bg-black/95 backdrop-blur-md flex flex-col items-center justify-center p-2 text-center animate-fadeIn select-none">
+                <span className="w-2 h-2 rounded-full bg-[#E10600] animate-ping mb-1.5"></span>
+                <span className="text-[9px] font-black uppercase tracking-wider text-white">
+                  Protected Asset
+                </span>
+                <span className="text-[7px] text-[#E10600] font-bold uppercase tracking-widest mt-0.5">
+                  Screenshots Restricted
+                </span>
+              </div>
+            )}
+          </>
         ) : (
           <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-b from-neutral-900 to-black text-[#E10600]">
             <span className="font-heading font-black text-2xl tracking-widest text-glow-subtle">

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Phone, Mail, MessageSquare, MapPin, Send, CheckCircle2, Clock, Shield, Check, FileCheck, Layers, Sparkles } from 'lucide-react';
+import { Phone, Mail, MessageSquare, Send, CheckCircle2, Clock, Shield, Check, FileCheck, Layers, Sparkles } from 'lucide-react';
 import { supabase } from '../supabase';
 import api from '../services/api';
 import { useToast } from '../context/ToastContext';

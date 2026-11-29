@@ -1240,23 +1240,16 @@ export const AdminDashboard = () => {
               <div>
                 <h3 className="text-xl font-black uppercase text-white flex items-center gap-2">
                   <Shield className="w-5 h-5 text-[#E10600]" />
-                  Authorized Studio Administrators
+                  Master Administrator (Single Admin Protocol)
                 </h3>
                 <p className="text-xs text-neutral-400 mt-1">
-                  Manage accounts with access to the WH Designs portal. Multi-layer encryption and brute-force lockout defenses are active on all accounts.
+                  This system is configured for a single, verified master administrator account. Multi-layer encryption and brute-force lockout defenses are active.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setAdminForm({ name: '', email: '', password: '', confirmPassword: '' });
-                  setAdminModalOpen(true);
-                }}
-                className="px-6 py-3 rounded-full bg-[#E10600] text-white font-black text-xs uppercase tracking-widest shadow-[0_0_15px_#E10600] hover:bg-[#ff201a] transition-all flex items-center gap-2 cursor-pointer self-start sm:self-auto shrink-0"
-              >
-                <UserPlus className="w-4 h-4" />
-                <span>+ Create New Admin</span>
-              </button>
+              <div className="px-4 py-2 rounded-xl bg-neutral-900 border border-neutral-800 text-xs font-bold text-neutral-300 flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span>Single Admin Protocol Enforced</span>
+              </div>
             </div>
 
             {loadingAdmins ? (

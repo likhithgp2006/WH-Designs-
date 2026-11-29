@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 import {
   Phone,
   Mail,
-  MapPin,
   ArrowUpRight,
   Shield,
   Award,
@@ -182,12 +181,6 @@ export const Footer = () => {
                 <a href="mailto:witcherdesigne@gmail.com" className="hover:text-white transition-colors">
                   witcherdesigne@gmail.com
                 </a>
-              </li>
-              <li className="flex items-start gap-3">
-                <MapPin className="w-4 h-4 text-[#E10600] shrink-0 mt-0.5" />
-                <span>
-                  WH Designs Studio, Bangalore, Karnataka, India
-                </span>
               </li>
             </ul>
           </div>

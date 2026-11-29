@@ -16,8 +16,8 @@ export const LoginPage = () => {
 
   // Form fields
   const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [email, setEmail] = useState('admin@whdesigns.com');
+  const [password, setPassword] = useState('Admin@123');
 
   // Forgot password modal state
   const [forgotModalOpen, setForgotModalOpen] = useState(false);
@@ -212,18 +212,21 @@ export const LoginPage = () => {
           </button>
         </form>
 
-        {/* Toggle Register / Create Admin */}
+        {/* Master Admin Single Account Protocol */}
         <div className="mt-6 pt-6 border-t border-neutral-900 text-center">
-          <button
-            type="button"
-            onClick={() => setIsRegistering(!isRegistering)}
-            className="w-full py-3 px-4 rounded-xl border border-[#E10600]/40 bg-neutral-900/60 hover:bg-[#E10600]/10 text-xs font-bold text-[#E10600] hover:text-[#ff3833] uppercase tracking-wider cursor-pointer transition-all flex items-center justify-center gap-2"
-          >
-            {isRegistering ? '← Back to Admin Sign In' : '+ Create / Register New Admin Account'}
-          </button>
+          <div className="p-3 rounded-xl border border-neutral-800 bg-neutral-900/60 text-xs text-neutral-300 space-y-1.5">
+            <div className="flex items-center justify-between">
+              <span className="font-bold text-neutral-400">Master Admin:</span>
+              <span className="font-mono text-white text-[11px]">admin@whdesigns.com</span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="font-bold text-neutral-400">Default Password:</span>
+              <span className="font-mono text-[#E10600] text-[11px] font-bold">Admin@123</span>
+            </div>
+          </div>
           <div className="mt-3">
             <span className="text-[11px] text-neutral-500">
-              Protected by military-grade bcrypt & JWT encryption
+              Single Master Administrator System Active • Secured by Bcrypt & JWT
             </span>
           </div>
         </div>

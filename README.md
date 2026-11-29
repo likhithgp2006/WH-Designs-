@@ -19,7 +19,6 @@ This production-grade web platform was custom-designed and engineered exclusivel
 - **Studio Operations Manager**: **Bisaj Gowda L**
 - **Studio Email**: **witcherdesigne@gmail.com**
 - **Client Instagram**: [@itz_anoop_ca](https://www.instagram.com/itz_anoop_ca)
-- **Studio Location**: Bangalore / South India Fleet Operations
 - **Tagline**: *"WORK HITS DIFFERENT"*
 
 ---

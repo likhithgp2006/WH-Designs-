@@ -206,7 +206,7 @@ export const LightboxModal = ({ design, onClose, onNext, onPrev, hasNext, hasPre
                     Intellectual Property Protection Active
                   </span>
                   <p className="text-xs text-neutral-400 mt-2 max-w-sm leading-relaxed">
-                    Image download, extraction, and direct right-clicking are restricted for WH Designs automotive wraps. Contact Bisaj & Anoop for licensed print vectors.
+                    Image download, extraction, and direct right-clicking are restricted for WH Designs automotive wraps. Contact Ayush & Anoop for licensed print vectors.
                   </p>
                 </div>
               )}

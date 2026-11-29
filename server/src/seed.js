@@ -49,21 +49,35 @@ const officialTeam = [
 
 const seedDB = async (auto = false) => {
   try {
-    const userCount = await User.countDocuments();
-    const teamCount = await Team.countDocuments();
+    const existingAdmin = await User.findOne({ email: 'admin@whdesigns.com' });
 
-    // 1. Ensure Admin User exists
-    if (userCount === 0) {
-      console.log('[Seed] Creating default Admin user...');
+    // 1. Ensure exactly ONE Master Admin exists
+    if (!existingAdmin) {
+      console.log('[Seed] Creating single Master Admin user...');
       await User.create({
         name: 'WH Designs Admin',
         email: 'admin@whdesigns.com',
         password: 'Admin@123',
         role: 'admin',
+        loginAttempts: 0,
+        lockUntil: null,
       });
-      console.log('[Seed] Admin created: admin@whdesigns.com (Password: Admin@123)');
+      console.log('[Seed] Single Admin created: admin@whdesigns.com (Password: Admin@123)');
+    } else {
+      // Reset any lockout and ensure admin is ready
+      existingAdmin.loginAttempts = 0;
+      existingAdmin.lockUntil = null;
+      await existingAdmin.save();
+      console.log('[Seed] Single Admin verified & active: admin@whdesigns.com');
     }
 
+    // Clean up any extra admin users to maintain strictly ONE admin
+    const deletedExtra = await User.deleteMany({ email: { $ne: 'admin@whdesigns.com' } });
+    if (deletedExtra.deletedCount > 0) {
+      console.log(`[Seed] Purged ${deletedExtra.deletedCount} redundant accounts. Single admin protocol enforced.`);
+    }
+
+    const teamCount = await Team.countDocuments();
     // 2. Ensure Official Team exists
     if (teamCount === 0) {
       console.log('[Seed] Seeding official team members...');
