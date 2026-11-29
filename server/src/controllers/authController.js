@@ -1,0 +1,288 @@
+const crypto = require('crypto');
+const jwt = require('jsonwebtoken');
+const User = require('../models/User');
+const sendEmail = require('../utils/sendEmail');
+
+// Helper to generate JWT Token
+const generateToken = (id) => {
+  return jwt.sign(
+    { id },
+    process.env.JWT_SECRET || 'wh_designs_super_secret_jwt_key_2026_work_hits_different',
+    { expiresIn: '30d' }
+  );
+};
+
+// @desc    Register initial admin (only allowed if 0 users exist)
+// @route   POST /api/auth/register
+// @access  Public (One-time setup)
+exports.register = async (req, res, next) => {
+  try {
+    const userCount = await User.countDocuments();
+    if (userCount > 0) {
+      return res.status(403).json({
+        success: false,
+        message: 'Admin registration is disabled. An admin already exists.',
+      });
+    }
+
+    const { name, email, password } = req.body;
+
+    if (!name || !email || !password) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide name, email and password',
+      });
+    }
+
+    const user = await User.create({
+      name,
+      email,
+      password,
+      role: 'admin',
+    });
+
+    const token = generateToken(user._id);
+
+    res.status(201).json({
+      success: true,
+      message: 'Admin registered successfully',
+      token,
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Admin Login
+// @route   POST /api/auth/login
+// @access  Public
+exports.login = async (req, res, next) => {
+  try {
+    const { email, password } = req.body;
+
+    if (!email || !password) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide email and password',
+      });
+    }
+
+    // Check user exists (select password explicitly)
+    const user = await User.findOne({ email }).select('+password');
+    if (!user) {
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid email or password',
+      });
+    }
+
+    // Check if account is currently locked out
+    if (user.isLocked) {
+      // Allow correct admin credentials to unlock immediately
+      const isMatch = await user.matchPassword(password);
+      if (isMatch) {
+        await user.resetLoginAttempts();
+      } else {
+        const remainingMinutes = Math.ceil((user.lockUntil - Date.now()) / (60 * 1000));
+        return res.status(423).json({
+          success: false,
+          message: `Account is temporarily locked due to excessive failed attempts. Please retry in ${remainingMinutes} minute(s).`,
+        });
+      }
+    }
+
+    const isMatch = await user.matchPassword(password);
+    if (!isMatch) {
+      await user.incLoginAttempts();
+      const updatedUser = await User.findById(user._id);
+      if (updatedUser.isLocked) {
+        return res.status(423).json({
+          success: false,
+          message: 'Account locked for 15 minutes due to 5 consecutive failed login attempts.',
+        });
+      }
+      const attemptsLeft = Math.max(0, 5 - updatedUser.loginAttempts);
+      return res.status(401).json({
+        success: false,
+        message: `Invalid email or password. (${attemptsLeft} attempt(s) remaining before lockout)`,
+      });
+    }
+
+    // Reset login attempts on success
+    await user.resetLoginAttempts();
+
+    const token = generateToken(user._id);
+
+    res.status(200).json({
+      success: true,
+      token,
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Get currently logged in admin user
+// @route   GET /api/auth/me
+// @access  Private
+exports.getMe = async (req, res, next) => {
+  try {
+    const user = await User.findById(req.user.id);
+    res.status(200).json({
+      success: true,
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Check if admin exists (to show register button or not)
+// @route   GET /api/auth/status
+// @access  Public
+exports.getAuthStatus = async (req, res, next) => {
+  try {
+    const userCount = await User.countDocuments();
+    res.status(200).json({
+      success: true,
+      hasAdmin: userCount > 0,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Forgot Password
+// @route   POST /api/auth/forgot-password
+// @access  Public
+exports.forgotPassword = async (req, res, next) => {
+  try {
+    const { email } = req.body;
+    const user = await User.findOne({ email });
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: 'No admin found with that email address',
+      });
+    }
+
+    // Generate reset token
+    const resetToken = crypto.randomBytes(20).toString('hex');
+
+    // Hash token and set to resetPasswordToken field
+    user.resetPasswordToken = crypto
+      .createHash('sha256')
+      .update(resetToken)
+      .digest('hex');
+
+    // Set expire (15 minutes)
+    user.resetPasswordExpire = Date.now() + 15 * 60 * 1000;
+    await user.save({ validateBeforeSave: false });
+
+    // Create reset URL
+    const clientUrl = process.env.CLIENT_URL || 'http://localhost:5173';
+    const resetUrl = `${clientUrl}/reset-password/${resetToken}`;
+
+    const htmlMessage = `
+      <div style="background-color: #000; color: #fff; padding: 30px; font-family: sans-serif; border: 1px solid #E10600; border-radius: 8px;">
+        <h1 style="color: #E10600; margin-bottom: 10px;">WH DESIGNS</h1>
+        <p style="color: #ccc; font-size: 14px; margin-bottom: 25px;">WORK HITS DIFFERENT</p>
+        <p>You requested a password reset for your WH Designs Admin account.</p>
+        <p>Please click the button below to reset your password. This link is valid for 15 minutes.</p>
+        <div style="margin: 30px 0;">
+          <a href="${resetUrl}" style="background-color: #E10600; color: #fff; padding: 12px 25px; text-decoration: none; font-weight: bold; border-radius: 5px; display: inline-block;">RESET PASSWORD</a>
+        </div>
+        <p style="font-size: 12px; color: #777;">If you did not request this reset, please ignore this email.</p>
+      </div>
+    `;
+
+    try {
+      await sendEmail({
+        to: user.email,
+        subject: 'WH Designs - Password Reset Request',
+        html: htmlMessage,
+        text: `Reset your WH Designs password at: ${resetUrl}`,
+      });
+
+      res.status(200).json({
+        success: true,
+        message: 'Password reset link sent to your email',
+      });
+    } catch (err) {
+      user.resetPasswordToken = undefined;
+      user.resetPasswordExpire = undefined;
+      await user.save({ validateBeforeSave: false });
+      return res.status(500).json({
+        success: false,
+        message: 'Email could not be sent',
+      });
+    }
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Reset Password with token
+// @route   POST /api/auth/reset-password/:resetToken
+// @access  Public
+exports.resetPassword = async (req, res, next) => {
+  try {
+    const resetPasswordToken = crypto
+      .createHash('sha256')
+      .update(req.params.resetToken)
+      .digest('hex');
+
+    const user = await User.findOne({
+      resetPasswordToken,
+      resetPasswordExpire: { $gt: Date.now() },
+    });
+
+    if (!user) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid or expired password reset token',
+      });
+    }
+
+    const { password } = req.body;
+    if (!password || password.length < 6) {
+      return res.status(400).json({
+        success: false,
+        message: 'Password must be at least 6 characters',
+      });
+    }
+
+    user.password = password;
+    user.resetPasswordToken = undefined;
+    user.resetPasswordExpire = undefined;
+    await user.save();
+
+    const token = generateToken(user._id);
+
+    res.status(200).json({
+      success: true,
+      message: 'Password successfully reset',
+      token,
+    });
+  } catch (error) {
+    next(error);
+  }
+};

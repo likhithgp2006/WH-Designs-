@@ -1,0 +1,72 @@
+import axios from 'axios';
+
+// Base API URL with environment variable support
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api';
+
+const api = axios.create({
+  baseURL: API_BASE_URL,
+  timeout: 10000,
+  headers: {
+    'Content-Type': 'application/json',
+  },
+});
+
+// Interceptor to attach JWT token from localStorage
+api.interceptors.request.use(
+  (config) => {
+    const token = localStorage.getItem('wh_token');
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+    return config;
+  },
+  (error) => Promise.reject(error)
+);
+
+// Clean empty designs list (all demo values removed) - Populates directly from your database
+export const fallbackDesigns = [];
+
+// Official WH Designs Team members
+export const fallbackTeam = [
+  {
+    _id: 'team-1',
+    name: 'Bisaj Gowda L',
+    role: 'Manager',
+    position: 'manager',
+    photoUrl: '/assets/team/manager.jpg',
+    bio: 'Handles client requirements, project planning, team coordination, and business operations. Ensures smooth execution and timely delivery of bus body graphic design projects.',
+    phone: '8050734895/ 7975570965',
+    email: 'bisajgowdal@gmail.com',
+    socialLinks: {
+      instagram: 'https://www.instagram.com/bisaj_gowda18___',
+    },
+    order: 1,
+  },
+  {
+    _id: 'team-2',
+    name: 'Anoop',
+    role: 'Head Designer',
+    position: 'head-designer',
+    photoUrl: '/assets/team/designer2.jpg',
+    bio: 'Specializes in creative bus body graphic designing. Creates attractive vehicle wraps, custom graphics, branding layouts, and eye-catching designs that give buses a unique appearance.',
+    socialLinks: {
+      instagram: 'https://www.instagram.com/itz_anoop_ca',
+    },
+    order: 2,
+  },
+  {
+    _id: 'team-3',
+    name: 'Ayush Chinchu',
+    role: 'Assistant Designer',
+    position: 'assistant-designer',
+    photoUrl: '/assets/team/designer1.jpg',
+    bio: 'Assists in creating and editing bus exterior graphics, vehicle wraps, and branding designs. Supports layout development, colour selection, and design execution.',
+    phone: '7975570965',
+    socialLinks: {
+      instagram: 'https://www.instagram.com/__ayushhhh___289',
+    },
+    order: 3,
+  },
+];
+
+export default api;
