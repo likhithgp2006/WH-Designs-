@@ -169,14 +169,11 @@ export const Footer = () => {
               <li className="flex items-start gap-3">
                 <Phone className="w-4 h-4 text-[#E10600] shrink-0 mt-0.5" />
                 <div className="space-y-1">
-                  <a href="tel:8050734895" className="hover:text-white transition-colors block">
-                    +91 80507 34895 <span className="text-xs text-neutral-500">(Bisaj Gowda)</span>
+                  <a href="tel:7975570965" className="hover:text-white transition-colors block text-neutral-300">
+                    +91 79755 70965 <span className="text-xs text-neutral-500">(Ayush)</span>
                   </a>
-                  <a href="tel:7975570965" className="hover:text-white transition-colors block text-neutral-300 text-xs">
-                    +91 79755 70965 <span className="text-neutral-500">(Ayush)</span>
-                  </a>
-                  <a href="tel:7975841156" className="hover:text-white transition-colors block text-neutral-300 text-xs">
-                    +91 79758 41156 <span className="text-neutral-500">(Anoop - Head Designer)</span>
+                  <a href="tel:7975841156" className="hover:text-white transition-colors block text-neutral-300">
+                    +91 79758 41156 <span className="text-xs text-neutral-500">(Anoop - Head Designer)</span>
                   </a>
                 </div>
               </li>

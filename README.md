@@ -16,7 +16,7 @@ This production-grade web platform was custom-designed and engineered exclusivel
 
 - **Client / Head Designer**: **Anoop C A** (`+91 79758 41156`)
 - **Direct Contact / Studio**: **Ayush Chinchu** (`+91 79755 70965`)
-- **Studio Operations Manager**: **Bisaj Gowda L** (`+91 80507 34895`)
+- **Studio Operations Manager**: **Bisaj Gowda L**
 - **Studio Email**: **witcherdesigne@gmail.com**
 - **Client Instagram**: [@itz_anoop_ca](https://www.instagram.com/itz_anoop_ca)
 - **Studio Location**: Bangalore / South India Fleet Operations
@@ -153,7 +153,7 @@ For bespoke 3D bus liveries, fleet overhauls, or LED display installations:
 
 - **Head Designer**: Anoop C A — `+91 79758 41156`
 - **Direct Contact**: Ayush Chinchu — `+91 79755 70965`
-- **Studio Operations**: Bisaj Gowda L — `+91 80507 34895`
+- **Studio Operations**: Bisaj Gowda L
 - **Email Inquiries**: `witcherdesigne@gmail.com`
 - **WhatsApp**: [Chat directly with Anoop on WhatsApp](https://wa.me/917975841156)
 - **Official Website**: *WH Designs Automotive Studio*

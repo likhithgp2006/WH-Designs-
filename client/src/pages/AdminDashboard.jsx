@@ -1756,7 +1756,7 @@ export const AdminDashboard = () => {
                     type="text"
                     value={teamForm.phone}
                     onChange={(e) => setTeamForm({ ...teamForm, phone: e.target.value })}
-                    placeholder="e.g. 8050734895"
+                    placeholder="e.g. 7975841156"
                     className="w-full px-4 py-3 rounded-xl bg-black border border-neutral-800 text-white placeholder-neutral-600 text-sm focus:outline-none focus:border-[#E10600] transition-all"
                   />
                 </div>

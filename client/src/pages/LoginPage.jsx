@@ -114,7 +114,7 @@ export const LoginPage = () => {
             WH DESIGNS <span className="text-[#E10600] text-glow">STUDIO</span>
           </h1>
           <p className="text-xs text-neutral-400 mt-1 uppercase tracking-widest font-bold">
-            {isRegistering ? 'Setup Initial Admin Account' : 'Authorized Personnel Access'}
+            {isRegistering ? 'Register New Admin Account' : 'Authorized Personnel Access'}
           </p>
         </div>
 
@@ -212,26 +212,21 @@ export const LoginPage = () => {
           </button>
         </form>
 
-        {/* Toggle Register (if allowed) */}
-        {!hasAdmin ? (
-          <div className="mt-6 pt-6 border-t border-neutral-900 text-center">
-            <p className="text-xs text-neutral-400">
-              No administrator configured yet.
-            </p>
-            <button
-              onClick={() => setIsRegistering(!isRegistering)}
-              className="mt-2 text-xs font-bold text-[#E10600] hover:underline uppercase tracking-wider"
-            >
-              {isRegistering ? 'Switch to Sign In' : 'Register First Admin Account'}
-            </button>
-          </div>
-        ) : (
-          <div className="mt-6 text-center">
+        {/* Toggle Register / Create Admin */}
+        <div className="mt-6 pt-6 border-t border-neutral-900 text-center">
+          <button
+            type="button"
+            onClick={() => setIsRegistering(!isRegistering)}
+            className="w-full py-3 px-4 rounded-xl border border-[#E10600]/40 bg-neutral-900/60 hover:bg-[#E10600]/10 text-xs font-bold text-[#E10600] hover:text-[#ff3833] uppercase tracking-wider cursor-pointer transition-all flex items-center justify-center gap-2"
+          >
+            {isRegistering ? '← Back to Admin Sign In' : '+ Create / Register New Admin Account'}
+          </button>
+          <div className="mt-3">
             <span className="text-[11px] text-neutral-500">
               Protected by military-grade bcrypt & JWT encryption
             </span>
           </div>
-        )}
+        </div>
       </div>
 
       {/* Forgot Password Modal */}

@@ -87,7 +87,7 @@ export const ContactSection = () => {
 
         {/* 3 Animated Contact Details Cards */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-16">
-          {/* Card 1: Direct Contact Numbers (Bisaj Gowda, Ayush, Anoop) */}
+          {/* Card 1: Direct Contact Numbers (Ayush & Anoop) */}
           <div className="group p-8 rounded-3xl bg-neutral-950 border border-neutral-800 hover:border-[#E10600] hover:shadow-[0_0_25px_rgba(225,6,0,0.3)] transition-all duration-300 flex flex-col items-center text-center">
             <div className="w-16 h-16 rounded-2xl bg-black border border-neutral-800 flex items-center justify-center text-[#E10600] mb-5 group-hover:scale-110 group-hover:bg-[#E10600] group-hover:text-white transition-all shadow-[0_0_15px_rgba(225,6,0,0.2)]">
               <Phone className="w-7 h-7" />
@@ -95,13 +95,7 @@ export const ContactSection = () => {
             <span className="text-xs font-bold uppercase tracking-widest text-[#E10600] mb-2">
               Call Direct
             </span>
-            <div className="space-y-1 mb-2">
-              <a
-                href="tel:8050734895"
-                className="block text-sm sm:text-base font-bold text-white hover:text-[#E10600] transition-colors"
-              >
-                +91 80507 34895 <span className="text-xs text-neutral-400 font-normal">(Bisaj Gowda)</span>
-              </a>
+            <div className="space-y-2 mb-2">
               <a
                 href="tel:7975570965"
                 className="block text-sm sm:text-base font-bold text-white hover:text-[#E10600] transition-colors"

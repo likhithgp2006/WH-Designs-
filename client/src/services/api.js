@@ -35,7 +35,7 @@ export const fallbackTeam = [
     position: 'manager',
     photoUrl: '/assets/team/manager.jpg',
     bio: 'Handles client requirements, project planning, team coordination, and business operations. Ensures smooth execution and timely delivery of bus body graphic design projects.',
-    phone: '8050734895',
+    phone: '',
     email: 'witcherdesigne@gmail.com',
     socialLinks: {
       instagram: 'https://www.instagram.com/bisaj_gowda18___',

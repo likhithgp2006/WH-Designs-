@@ -12,19 +12,11 @@ const generateToken = (id) => {
   );
 };
 
-// @desc    Register initial admin (only allowed if 0 users exist)
+// @desc    Register admin account
 // @route   POST /api/auth/register
-// @access  Public (One-time setup)
+// @access  Public
 exports.register = async (req, res, next) => {
   try {
-    const userCount = await User.countDocuments();
-    if (userCount > 0) {
-      return res.status(403).json({
-        success: false,
-        message: 'Admin registration is disabled. An admin already exists.',
-      });
-    }
-
     const { name, email, password } = req.body;
 
     if (!name || !email || !password) {
@@ -34,9 +26,25 @@ exports.register = async (req, res, next) => {
       });
     }
 
+    if (password.length < 6) {
+      return res.status(400).json({
+        success: false,
+        message: 'Password must be at least 6 characters long',
+      });
+    }
+
+    const cleanEmail = email.toLowerCase().trim();
+    const existingUser = await User.findOne({ email: cleanEmail });
+    if (existingUser) {
+      return res.status(400).json({
+        success: false,
+        message: `An admin account with email ${cleanEmail} already exists`,
+      });
+    }
+
     const user = await User.create({
-      name,
-      email,
+      name: name.trim(),
+      email: cleanEmail,
       password,
       role: 'admin',
     });
@@ -45,7 +53,7 @@ exports.register = async (req, res, next) => {
 
     res.status(201).json({
       success: true,
-      message: 'Admin registered successfully',
+      message: `Admin account for ${user.name} created successfully!`,
       token,
       user: {
         id: user._id,
