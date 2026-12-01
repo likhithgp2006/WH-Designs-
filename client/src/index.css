@@ -10,13 +10,14 @@
   body {
     background-color: #000000;
     color: #FFFFFF;
-    font-family: 'Inter', sans-serif;
+    font-family: 'Plus Jakarta Sans', sans-serif;
     overflow-x: hidden;
   }
 
   h1, h2, h3, h4, h5, h6 {
-    font-family: 'Montserrat', sans-serif;
-    font-weight: 800;
+    font-family: 'Chakra Petch', sans-serif;
+    font-weight: 700;
+    letter-spacing: 0.02em;
     color: #E10600;
   }
 
@@ -125,7 +126,7 @@
 
 /* Anti-Theft & Screenshot Protection */
 @media print {
-  body, img, video {
+  html, body, #root, * {
     display: none !important;
     visibility: hidden !important;
   }

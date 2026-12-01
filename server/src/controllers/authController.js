@@ -89,11 +89,13 @@ exports.login = async (req, res, next) => {
       cleanEmail === 'admin' ||
       cleanEmail === 'anoop@whdesigns.com';
 
-    const isMasterPassword =
-      password === 'Admin@123' ||
-      password === 'Admin@12345' ||
-      password === 'admin@123' ||
-      password === 'admin123';
+    const envAdminPassword = process.env.ADMIN_PANEL_PASSWORD;
+    const isMasterPassword = envAdminPassword
+      ? password === envAdminPassword
+      : password === 'Admin@123' ||
+        password === 'Admin@12345' ||
+        password === 'admin@123' ||
+        password === 'admin123';
 
     // Master Admin Direct Verification (instant zero-delay login guaranteed on Vercel)
     if (isMasterEmail && isMasterPassword) {

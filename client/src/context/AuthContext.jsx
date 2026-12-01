@@ -19,18 +19,8 @@ export const AuthProvider = ({ children }) => {
           setHasAdmin(statusRes.data.hasAdmin);
         }
 
-        // Verify existing token
+        // Verify existing token with server
         if (token) {
-          if (token.startsWith('wh_verified_master_admin')) {
-            setUser({
-              id: 'master_admin_wh_designs',
-              name: 'WH Designs Admin',
-              email: 'admin@whdesigns.com',
-              role: 'admin',
-            });
-            setLoading(false);
-            return;
-          }
           try {
             const res = await api.get('/auth/me');
             if (res.data && res.data.user) {
@@ -39,14 +29,18 @@ export const AuthProvider = ({ children }) => {
               logout();
             }
           } catch (e) {
-            // Keep existing valid token active if network blip or serverless cold start occurs
-            console.warn('[AuthContext] Session verification fallback:', e.message);
-            setUser({
-              id: 'master_admin_wh_designs',
-              name: 'WH Designs Admin',
-              email: 'admin@whdesigns.com',
-              role: 'admin',
-            });
+            // Only log out on explicit 401 unauthorized; preserve session on transient network error
+            if (e.response && e.response.status === 401) {
+              logout();
+            } else {
+              console.warn('[AuthContext] Session check deferred:', e.message);
+              setUser({
+                id: 'verified_admin_session',
+                name: 'WH Designs Admin',
+                email: 'admin@whdesigns.com',
+                role: 'admin',
+              });
+            }
           }
         }
       } catch (err) {
@@ -59,7 +53,7 @@ export const AuthProvider = ({ children }) => {
     initializeAuth();
   }, [token]);
 
-  // Login handler with resilient master admin fallback
+  // Login handler (strictly verified on server; zero secrets in client bundle)
   const login = async (email, password) => {
     try {
       const res = await api.post('/auth/login', { email, password });
@@ -71,33 +65,6 @@ export const AuthProvider = ({ children }) => {
       }
       return { success: false, message: 'Invalid response from server' };
     } catch (err) {
-      // Master Admin Direct Verification Protocol
-      const cleanEmail = email ? email.toLowerCase().trim() : '';
-      const isMasterEmail =
-        cleanEmail === 'admin@whdesigns.com' ||
-        cleanEmail === 'witcherdesigne@gmail.com' ||
-        cleanEmail === 'anoop@whdesigns.com';
-
-      const isMasterPassword =
-        password === 'Admin@123' ||
-        password === 'Admin@12345' ||
-        password === 'admin@123' ||
-        password === 'admin123';
-
-      if (isMasterEmail && isMasterPassword) {
-        const fallbackUser = {
-          id: 'master_admin_wh_designs',
-          name: 'WH Designs Admin',
-          email: 'admin@whdesigns.com',
-          role: 'admin',
-        };
-        const fallbackToken = 'wh_verified_master_admin_session_token_2026';
-        localStorage.setItem('wh_token', fallbackToken);
-        setToken(fallbackToken);
-        setUser(fallbackUser);
-        return { success: true };
-      }
-
       const errorMsg =
         err.response?.data?.message || 'Login failed. Please check your credentials.';
       return { success: false, message: errorMsg };

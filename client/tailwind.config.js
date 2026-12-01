@@ -19,8 +19,10 @@ export default {
         },
       },
       fontFamily: {
-        heading: ['Montserrat', 'Poppins', 'sans-serif'],
-        body: ['Inter', 'sans-serif'],
+        heading: ['"Chakra Petch"', 'sans-serif'],
+        body: ['"Plus Jakarta Sans"', 'sans-serif'],
+        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+        mono: ['"JetBrains Mono"', 'monospace'],
       },
       boxShadow: {
         'red-glow': '0 0 25px rgba(225, 6, 0, 0.45)',
