@@ -28,13 +28,14 @@ import {
   UserPlus,
   KeyRound,
   Lock,
+  ArrowRight,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import api, { fallbackTeam, getLocalDesigns, saveLocalDesign, deleteLocalDesign } from '../services/api';
 
 export const AdminDashboard = () => {
-  const { user, logout, isAuthenticated } = useAuth();
+  const { user, logout, isAuthenticated, loading: authLoading } = useAuth();
   const navigate = useNavigate();
   const toast = useToast();
 
@@ -113,10 +114,10 @@ export const AdminDashboard = () => {
 
   // Protect route
   useEffect(() => {
-    if (!isAuthenticated) {
+    if (!authLoading && !isAuthenticated) {
       navigate('/login');
     }
-  }, [isAuthenticated, navigate]);
+  }, [authLoading, isAuthenticated, navigate]);
 
   // Load initial data
   useEffect(() => {
