@@ -1,9 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Search, Filter, Sparkles, FolderOpen } from 'lucide-react';
+import { Search, Sparkles, FolderOpen, LayoutGrid, Orbit } from 'lucide-react';
 import api, { getLocalDesigns } from '../services/api';
 import { DesignCard } from '../components/DesignCard';
 import { LightboxModal } from '../components/LightboxModal';
+import PhantomGallery, { DEMO_BUS_ITEMS } from '../components/ui/PhantomGallery';
 
 const categories = [
   { id: 'all', label: 'All Works' },
@@ -20,6 +21,7 @@ export const PortfolioPage = () => {
   const [designs, setDesigns] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedDesign, setSelectedDesign] = useState(null);
+  const [viewMode, setViewMode] = useState('phantom'); // 'phantom' | 'grid'
 
   // Sync with searchParams if URL changes
   useEffect(() => {
@@ -93,6 +95,59 @@ export const PortfolioPage = () => {
     }
   };
 
+  // Merge custom admin designs with curated demo bus showcase items
+  const combinedItems = useMemo(() => {
+    const adminPhantomItems = designs.map((d) => ({
+      title: d.title,
+      src: d.imageUrl,
+      year: d.createdAt ? new Date(d.createdAt).getFullYear() : 2026,
+      category: d.category || 'bus-exterior',
+      desc: d.description || 'Custom WH Designs Automotive Livery.',
+    }));
+
+    let demoFiltered = DEMO_BUS_ITEMS;
+    if (activeCategory !== 'all') {
+      demoFiltered = demoFiltered.filter((item) => item.category === activeCategory);
+    }
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase().trim();
+      demoFiltered = demoFiltered.filter(
+        (item) =>
+          item.title.toLowerCase().includes(q) ||
+          item.desc.toLowerCase().includes(q)
+      );
+    }
+
+    return [...adminPhantomItems, ...demoFiltered];
+  }, [designs, activeCategory, searchQuery]);
+
+  const gridDesigns = useMemo(() => {
+    if (designs.length > 0) return designs;
+    let demoAsDesigns = DEMO_BUS_ITEMS.map((item, idx) => ({
+      _id: `demo-bus-${idx}`,
+      title: item.title,
+      category: item.category,
+      description: item.desc,
+      imageUrl: item.src,
+      images: [item.src],
+      clientName: 'WH Demo Showcase',
+      specifications: ['3D Full Body Wrap', '7-Year Cast Vinyl', '1:1 Blueprint Mapping'],
+      featured: idx < 3,
+    }));
+    if (activeCategory !== 'all') {
+      demoAsDesigns = demoAsDesigns.filter((d) => d.category === activeCategory);
+    }
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase().trim();
+      demoAsDesigns = demoAsDesigns.filter(
+        (d) =>
+          d.title.toLowerCase().includes(q) ||
+          d.description.toLowerCase().includes(q)
+      );
+    }
+    return demoAsDesigns;
+  }, [designs, activeCategory, searchQuery]);
+
   return (
     <div className="bg-black min-h-screen pt-32 pb-24 text-white">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -132,20 +187,49 @@ export const PortfolioPage = () => {
             })}
           </div>
 
-          {/* Search Input */}
-          <div className="relative w-full md:w-72">
-            <Search className="w-4 h-4 text-neutral-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search design or fleet..."
-              className="w-full pl-10 pr-4 py-2 rounded-full bg-black border border-neutral-800 text-white placeholder-neutral-500 text-xs focus:outline-none focus:border-[#E10600] focus:ring-1 focus:ring-[#E10600] transition-all"
-            />
+          {/* Search Input & View Mode Toggle */}
+          <div className="flex flex-col sm:flex-row items-center gap-3 w-full md:w-auto">
+            <div className="relative w-full sm:w-64">
+              <Search className="w-4 h-4 text-neutral-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search design or fleet..."
+                className="w-full pl-10 pr-4 py-2 rounded-full bg-black border border-neutral-800 text-white placeholder-neutral-500 text-xs focus:outline-none focus:border-[#E10600] focus:ring-1 focus:ring-[#E10600] transition-all"
+              />
+            </div>
+
+            <div className="flex items-center gap-1 p-1 rounded-full bg-black border border-neutral-800 shrink-0 w-full sm:w-auto justify-center">
+              <button
+                type="button"
+                onClick={() => setViewMode('phantom')}
+                className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[11px] font-bold uppercase tracking-wider transition-all cursor-pointer ${
+                  viewMode === 'phantom'
+                    ? 'bg-[#E10600] text-white shadow-[0_0_12px_rgba(225,6,0,0.5)]'
+                    : 'text-neutral-400 hover:text-white'
+                }`}
+              >
+                <Orbit className="w-3.5 h-3.5" />
+                <span>3D Stage</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('grid')}
+                className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[11px] font-bold uppercase tracking-wider transition-all cursor-pointer ${
+                  viewMode === 'grid'
+                    ? 'bg-[#E10600] text-white shadow-[0_0_12px_rgba(225,6,0,0.5)]'
+                    : 'text-neutral-400 hover:text-white'
+                }`}
+              >
+                <LayoutGrid className="w-3.5 h-3.5" />
+                <span>Grid View</span>
+              </button>
+            </div>
           </div>
         </div>
 
-        {/* Designs Grid or Empty State */}
+        {/* 3D Phantom Infinite Gallery OR Grid View */}
         {loading ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 py-12">
             {[1, 2, 3, 4, 5, 6].map((n) => (
@@ -155,9 +239,11 @@ export const PortfolioPage = () => {
               ></div>
             ))}
           </div>
-        ) : designs.length > 0 ? (
+        ) : viewMode === 'phantom' ? (
+          <PhantomGallery items={combinedItems} />
+        ) : gridDesigns.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {designs.map((design) => (
+            {gridDesigns.map((design) => (
               <DesignCard
                 key={design._id}
                 design={design}
@@ -195,21 +281,21 @@ export const PortfolioPage = () => {
           design={selectedDesign}
           onClose={() => setSelectedDesign(null)}
           onNext={() => {
-            const idx = designs.findIndex((d) => d._id === selectedDesign._id);
-            if (idx >= 0 && idx < designs.length - 1) {
-              setSelectedDesign(designs[idx + 1]);
+            const idx = gridDesigns.findIndex((d) => d._id === selectedDesign._id);
+            if (idx >= 0 && idx < gridDesigns.length - 1) {
+              setSelectedDesign(gridDesigns[idx + 1]);
             }
           }}
           onPrev={() => {
-            const idx = designs.findIndex((d) => d._id === selectedDesign._id);
+            const idx = gridDesigns.findIndex((d) => d._id === selectedDesign._id);
             if (idx > 0) {
-              setSelectedDesign(designs[idx - 1]);
+              setSelectedDesign(gridDesigns[idx - 1]);
             }
           }}
-          hasPrev={designs.findIndex((d) => d._id === selectedDesign._id) > 0}
+          hasPrev={gridDesigns.findIndex((d) => d._id === selectedDesign._id) > 0}
           hasNext={
-            designs.findIndex((d) => d._id === selectedDesign._id) >= 0 &&
-            designs.findIndex((d) => d._id === selectedDesign._id) < designs.length - 1
+            gridDesigns.findIndex((d) => d._id === selectedDesign._id) >= 0 &&
+            gridDesigns.findIndex((d) => d._id === selectedDesign._id) < gridDesigns.length - 1
           }
         />
       )}
