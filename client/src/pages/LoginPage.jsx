@@ -1,17 +1,16 @@
 import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
-import { Lock, Mail, User, Eye, EyeOff, Shield, ArrowRight, Sparkles, X } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Lock, Mail, User, Shield, ArrowRight, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import api from '../services/api';
 
 export const LoginPage = () => {
   const navigate = useNavigate();
-  const { login, register, isAuthenticated, hasAdmin } = useAuth();
+  const { login, register, isAuthenticated } = useAuth();
   const toast = useToast();
 
   const [isRegistering, setIsRegistering] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
 
   // Form fields
@@ -54,6 +53,7 @@ export const LoginPage = () => {
       }
     } else {
       const res = await login(email, password);
+      setPassword('');
       if (res.success) {
         toast.success('Welcome back, Admin!');
         navigate('/admin', { replace: true });
@@ -148,10 +148,11 @@ export const LoginPage = () => {
             <div className="relative">
               <Mail className="w-4 h-4 text-neutral-500 absolute left-4 top-1/2 -translate-y-1/2" />
               <input
-                type="email"
+                type="text"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="name@company.com"
+                placeholder="Enter admin username or email"
+                autoComplete="off"
                 required
                 className="w-full pl-11 pr-4 py-3 rounded-xl bg-black border border-neutral-800 text-white placeholder-neutral-600 text-sm focus:outline-none focus:border-[#E10600] focus:ring-1 focus:ring-[#E10600] transition-all"
               />
@@ -177,21 +178,14 @@ export const LoginPage = () => {
             <div className="relative">
               <Lock className="w-4 h-4 text-neutral-500 absolute left-4 top-1/2 -translate-y-1/2" />
               <input
-                type={showPassword ? 'text' : 'password'}
+                type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••••••"
+                autoComplete="new-password"
                 required
-                className="w-full pl-11 pr-11 py-3 rounded-xl bg-black border border-neutral-800 text-white placeholder-neutral-600 text-sm focus:outline-none focus:border-[#E10600] focus:ring-1 focus:ring-[#E10600] transition-all"
+                className="w-full pl-11 pr-4 py-3 rounded-xl bg-black border border-neutral-800 text-white placeholder-neutral-600 text-sm focus:outline-none focus:border-[#E10600] focus:ring-1 focus:ring-[#E10600] transition-all"
               />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-white"
-                aria-label="Toggle password view"
-              >
-                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-              </button>
             </div>
           </div>
 

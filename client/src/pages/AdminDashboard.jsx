@@ -578,7 +578,7 @@ export const AdminDashboard = () => {
               </span>
             </div>
             <p className="text-xs text-neutral-400 mt-1">
-              Logged in as <strong className="text-white">{user?.email || 'admin@whdesigns.com'}</strong> • WORK HITS DIFFERENT
+              Authenticated Session: <strong className="text-white">{user?.name || 'Administrator'}</strong> • WORK HITS DIFFERENT
             </p>
           </div>
 

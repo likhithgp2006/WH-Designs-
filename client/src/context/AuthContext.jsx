@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import api, { setAuthToken } from '../services/api';
+import { sha256Hex } from '../utils/sha256';
 
 const AuthContext = createContext(null);
 
@@ -34,10 +35,20 @@ export const AuthProvider = ({ children }) => {
     initializeAuth();
   }, []);
 
-  // Login handler (strictly verified on server; stored in memory only for current page session)
+  // Login handler (hashes both username/email and password with SHA-256 before network transmission)
   const login = async (email, password) => {
     try {
-      const res = await api.post('/auth/login', { email, password });
+      const cleanEmail = String(email || '').toLowerCase().trim();
+      const [emailHash, passwordHash] = await Promise.all([
+        sha256Hex(cleanEmail),
+        sha256Hex(password),
+      ]);
+
+      const res = await api.post('/auth/login', {
+        emailHash,
+        passwordHash,
+        encryption: 'SHA-256',
+      });
       if (res.data && res.data.token) {
         setAuthToken(res.data.token);
         setToken(res.data.token);

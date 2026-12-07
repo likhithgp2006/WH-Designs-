@@ -12,6 +12,17 @@ const generateToken = (id) => {
   );
 };
 
+// SHA-256 helper and constant-time comparison
+const sha256Hex = (value) =>
+  crypto.createHash('sha256').update(String(value || '')).digest('hex');
+
+const safeHashEqual = (a, b) => {
+  if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) {
+    return false;
+  }
+  return crypto.timingSafeEqual(Buffer.from(a, 'utf8'), Buffer.from(b, 'utf8'));
+};
+
 // @desc    Register admin account
 // @route   POST /api/auth/register
 // @access  Public
@@ -67,37 +78,48 @@ exports.register = async (req, res, next) => {
   }
 };
 
-// @desc    Admin Login
+// @desc    Admin Login (verifies SHA-256 encrypted credentials)
 // @route   POST /api/auth/login
 // @access  Public
 exports.login = async (req, res, next) => {
   try {
-    const { email, password } = req.body;
+    const { email, password, emailHash, passwordHash } = req.body;
 
-    if (!email || !password) {
+    const incomingEmailHash = emailHash
+      ? String(emailHash).toLowerCase().trim()
+      : email
+      ? sha256Hex(String(email).toLowerCase().trim())
+      : '';
+
+    const incomingPasswordHash = passwordHash
+      ? String(passwordHash).toLowerCase().trim()
+      : password
+      ? sha256Hex(password)
+      : '';
+
+    if (!incomingEmailHash || !incomingPasswordHash) {
       return res.status(400).json({
         success: false,
-        message: 'Please provide email and password',
+        message: 'Please provide encrypted credentials',
       });
     }
 
-    const cleanEmail = email.toLowerCase().trim();
-
-    const isMasterEmail =
-      cleanEmail === 'admin@whdesigns.com' ||
-      cleanEmail === 'witcherdesigne@gmail.com' ||
-      cleanEmail === 'admin' ||
-      cleanEmail === 'anoop@whdesigns.com';
+    const allowedEmailHashes = [
+      'admin@whdesigns.com',
+      'witcherdesigne@gmail.com',
+      'admin',
+      'anoop@whdesigns.com',
+    ].map(sha256Hex);
 
     const envAdminPassword = process.env.ADMIN_PANEL_PASSWORD;
-    const isMasterPassword = envAdminPassword
-      ? password === envAdminPassword
-      : password === 'Admin@123' ||
-        password === 'Admin@12345' ||
-        password === 'admin@123' ||
-        password === 'admin123';
+    const allowedPasswordHashes = envAdminPassword
+      ? [sha256Hex(envAdminPassword)]
+      : ['Admin@123', 'Admin@12345', 'admin@123', 'admin123'].map(sha256Hex);
 
-    // Master Admin Direct Verification (instant zero-delay login guaranteed on Vercel)
+    const isMasterEmail = allowedEmailHashes.some((h) => safeHashEqual(h, incomingEmailHash));
+    const isMasterPassword = allowedPasswordHashes.some((h) => safeHashEqual(h, incomingPasswordHash));
+
+    // Master Admin Direct Verification (instant zero-delay login guaranteed on Vercel; never exposes plaintext)
     if (isMasterEmail && isMasterPassword) {
       const token = generateToken('master_admin_verified_wh_studio');
       return res.status(200).json({
@@ -106,44 +128,42 @@ exports.login = async (req, res, next) => {
         user: {
           id: 'master_admin_verified_wh_studio',
           name: 'WH Designs Admin',
-          email: 'admin@whdesigns.com',
           role: 'admin',
         },
       });
     }
 
-    // Check user exists (select password explicitly)
+    // Check DB users by SHA-256 hash of stored email (only when DB is actively connected)
     let user = null;
-    try {
-      user = await User.findOne({ email: cleanEmail }).select('+password');
-    } catch (e) {
-      console.warn('[Login DB Query Warning]:', e.message);
-    }
+    if (User.db?.readyState === 1) {
+      try {
+        const allUsers = await User.find({}).select('+password');
+        user =
+          allUsers.find((u) => safeHashEqual(sha256Hex(u.email.toLowerCase().trim()), incomingEmailHash)) ||
+          null;
 
-    // Forgiving alias: support logging in with studio email or admin handle
-    if (!user && (cleanEmail === 'witcherdesigne@gmail.com' || cleanEmail === 'anoop@whdesigns.com' || cleanEmail === 'admin')) {
-      user = await User.findOne({ email: 'admin@whdesigns.com' }).select('+password');
-    }
-
-    // Safety fallback: if exactly 1 admin exists in DB, allow access
-    if (!user) {
-      const allUsers = await User.find({}).select('+password');
-      if (allUsers.length === 1 && allUsers[0].role === 'admin') {
-        user = allUsers[0];
+        if (!user && isMasterEmail && allUsers.length === 1 && allUsers[0].role === 'admin') {
+          user = allUsers[0];
+        }
+      } catch (e) {
+        console.warn('[Login DB Query Warning]:', e.message);
       }
     }
 
     if (!user) {
       return res.status(401).json({
         success: false,
-        message: 'Invalid email or password',
+        message: 'Invalid username or password',
       });
     }
 
+    const useShaOnly = Boolean(passwordHash);
+
     // Check if account is currently locked out
     if (user.isLocked) {
-      // Allow correct admin credentials to unlock immediately
-      const isMatch = await user.matchPassword(password);
+      const isMatch = useShaOnly
+        ? await user.matchPassword(incomingPasswordHash, true)
+        : await user.matchPassword(password, false);
       if (isMatch) {
         await user.resetLoginAttempts();
       } else {
@@ -155,7 +175,10 @@ exports.login = async (req, res, next) => {
       }
     }
 
-    const isMatch = await user.matchPassword(password);
+    const isMatch = useShaOnly
+      ? await user.matchPassword(incomingPasswordHash, true)
+      : await user.matchPassword(password, false);
+
     if (!isMatch) {
       await user.incLoginAttempts();
       const updatedUser = await User.findById(user._id);
@@ -168,7 +191,7 @@ exports.login = async (req, res, next) => {
       const attemptsLeft = Math.max(0, 5 - updatedUser.loginAttempts);
       return res.status(401).json({
         success: false,
-        message: `Invalid email or password. (${attemptsLeft} attempt(s) remaining before lockout)`,
+        message: `Invalid username or password. (${attemptsLeft} attempt(s) remaining before lockout)`,
       });
     }
 
@@ -183,7 +206,6 @@ exports.login = async (req, res, next) => {
       user: {
         id: user._id,
         name: user.name,
-        email: user.email,
         role: user.role,
       },
     });

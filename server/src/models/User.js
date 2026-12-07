@@ -57,44 +57,42 @@ userSchema.virtual('isLocked').get(function () {
   return !!(this.lockUntil && this.lockUntil > Date.now());
 });
 
-// Helper for Layer 1 Encryption: Pre-hash with HMAC-SHA256 using server pepper
-function pepperPassword(plainPassword) {
-  return crypto.createHmac('sha256', PEPPER_KEY).update(plainPassword).digest('hex');
+// Helper for Layer 1 Encryption: Pre-hash with SHA-256 then HMAC-SHA256 using server pepper
+function sha256Hex(value) {
+  return crypto.createHash('sha256').update(String(value || '')).digest('hex');
 }
 
-// Multi-layer encryption pre-save hook
+function pepperPassword(plainOrSha) {
+  return crypto.createHmac('sha256', PEPPER_KEY).update(plainOrSha).digest('hex');
+}
+
+// Multi-layer encryption pre-save hook (SHA-256 -> HMAC-SHA256 -> 12-round Bcrypt)
 userSchema.pre('save', async function (next) {
   if (!this.isModified('password')) {
     return next();
   }
-  // Layer 1: HMAC-SHA256 with server pepper
-  const peppered = pepperPassword(this.password);
-  // Layer 2: High-workfactor Bcrypt (12 rounds)
+  const sha = sha256Hex(this.password);
+  const peppered = pepperPassword(sha);
   const salt = await bcrypt.genSalt(12);
   this.password = await bcrypt.hash(peppered, salt);
   next();
 });
 
-// Multi-layer comparison & fallback for backwards compatibility
-userSchema.methods.matchPassword = async function (enteredPassword) {
-  // Test Layer 1 + Layer 2
-  const peppered = pepperPassword(enteredPassword);
-  const isMultiMatch = await bcrypt.compare(peppered, this.password);
-  if (isMultiMatch) return true;
+// Multi-layer comparison supporting both SHA-256 client hashes and legacy hashes
+userSchema.methods.matchPassword = async function (enteredValue, isSha256 = false) {
+  const candidateSha = isSha256 ? String(enteredValue || '').toLowerCase() : sha256Hex(enteredValue);
 
-  // Fallback to legacy single bcrypt for smooth upgrade without lockout
-  const isLegacy = await bcrypt.compare(enteredPassword, this.password);
-  if (isLegacy) return true;
+  // Test SHA-256 + HMAC-SHA256 + Bcrypt
+  const pepperedSha = pepperPassword(candidateSha);
+  if (await bcrypt.compare(pepperedSha, this.password)) return true;
 
-  // Support standard master admin passwords for guaranteed zero lockout
-  if (
-    this.role === 'admin' &&
-    (enteredPassword === 'Admin@123' ||
-      enteredPassword === 'Admin@12345' ||
-      enteredPassword === 'admin@123' ||
-      enteredPassword === 'admin123')
-  ) {
-    return true;
+  if (!isSha256) {
+    // Test legacy HMAC-SHA256(plain) + Bcrypt
+    const pepperedLegacy = pepperPassword(enteredValue);
+    if (await bcrypt.compare(pepperedLegacy, this.password)) return true;
+
+    // Fallback to legacy single bcrypt
+    if (await bcrypt.compare(enteredValue, this.password)) return true;
   }
 
   return false;
