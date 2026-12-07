@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Phone, Mail, Instagram, Sparkles, User, ExternalLink } from 'lucide-react';
+import { Phone, Mail, Instagram, Sparkles, User, ExternalLink, Languages } from 'lucide-react';
 import api, { fallbackTeam } from '../services/api';
 
 // Helper to get initials from name
@@ -138,6 +138,19 @@ const TeamCard = ({ member, isManager = false, index = 0 }) => {
     ? member.phone.split('/').map((p) => p.trim()).filter(Boolean)
     : [];
 
+  const lowerName = (member.name || '').toLowerCase();
+  const displayRole = lowerName.includes('ayush') ? 'Co-Ordinator' : member.role;
+  const preferredLanguages =
+    Array.isArray(member.languages) && member.languages.length > 0
+      ? member.languages
+      : lowerName.includes('ayush')
+      ? ['Tamil', 'Malayalam']
+      : lowerName.includes('anoop')
+      ? ['Kannada', 'Hindi']
+      : lowerName.includes('bisaj')
+      ? ['English']
+      : [];
+
   return (
     <div
       style={{ animationDelay: `${index * 150}ms` }}
@@ -174,9 +187,22 @@ const TeamCard = ({ member, isManager = false, index = 0 }) => {
         </h3>
 
         {/* Role in White */}
-        <p className="text-white font-bold text-xs sm:text-sm uppercase tracking-widest mt-1 mb-4">
-          {member.role}
+        <p className="text-white font-bold text-xs sm:text-sm uppercase tracking-widest mt-1 mb-3">
+          {displayRole}
         </p>
+
+        {/* Preferred Languages */}
+        {preferredLanguages.length > 0 && (
+          <div className="inline-flex flex-wrap items-center justify-center gap-1.5 px-3 py-1.5 rounded-full bg-neutral-900/90 border border-neutral-800 mb-4">
+            <Languages className="w-3.5 h-3.5 text-[#E10600] shrink-0" />
+            <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400">
+              Languages:
+            </span>
+            <span className="text-[11px] font-bold text-white">
+              {preferredLanguages.join(' • ')}
+            </span>
+          </div>
+        )}
 
         {/* Short Bio */}
         <p className="text-neutral-300 text-xs sm:text-sm leading-relaxed mb-6 max-w-xl mx-auto font-normal">

@@ -605,6 +605,13 @@ export const AdminDashboard = () => {
             </button>
 
             <button
+              onClick={() => navigate('/')}
+              className="flex items-center gap-2 px-4 py-2.5 rounded-full border border-neutral-800 bg-neutral-900 text-neutral-300 hover:text-white hover:border-[#E10600] text-xs font-bold uppercase transition-all cursor-pointer"
+            >
+              <span>← Back to Site</span>
+            </button>
+
+            <button
               onClick={() => {
                 logout();
                 navigate('/login');

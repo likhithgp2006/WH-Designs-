@@ -14,6 +14,7 @@ const officialTeam = [
     bio: 'Handles client requirements, project planning, team coordination, and business operations. Ensures smooth execution and timely delivery of bus body graphic design projects.',
     phone: '',
     email: 'witcherdesigne@gmail.com',
+    languages: ['English'],
     socialLinks: {
       instagram: 'https://www.instagram.com/bisaj_gowda18___',
     },
@@ -27,6 +28,7 @@ const officialTeam = [
     bio: 'Specializes in creative bus body graphic designing. Creates attractive vehicle wraps, custom graphics, branding layouts, and eye-catching designs that give buses a unique appearance.',
     phone: '7975841156',
     email: 'witcherdesigne@gmail.com',
+    languages: ['Kannada', 'Hindi'],
     socialLinks: {
       instagram: 'https://www.instagram.com/itz_anoop_ca',
     },
@@ -34,12 +36,13 @@ const officialTeam = [
   },
   {
     name: 'Ayush Chinchu',
-    role: 'Assistant Designer',
+    role: 'Co-Ordinator',
     position: 'assistant-designer',
     photoUrl: '/assets/team/designer1.jpg',
-    bio: 'Assists in creating and editing bus exterior graphics, vehicle wraps, and branding designs. Supports layout development, colour selection, and design execution.',
+    bio: 'Coordinates client requirements, project schedules, and design execution across bus exterior graphics, vehicle wraps, and branding layouts.',
     phone: '7975570965',
     email: 'witcherdesigne@gmail.com',
+    languages: ['Tamil', 'Malayalam'],
     socialLinks: {
       instagram: 'https://www.instagram.com/__ayushhhh___289',
     },

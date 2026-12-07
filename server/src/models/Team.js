@@ -45,6 +45,10 @@ const teamSchema = new mongoose.Schema(
         trim: true,
       },
     },
+    languages: {
+      type: [String],
+      default: [],
+    },
     order: {
       type: Number,
       default: 0,

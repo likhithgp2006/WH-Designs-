@@ -6,6 +6,7 @@ import { useAuth } from '../context/AuthContext';
 export const Navbar = () => {
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [activeSection, setActiveSection] = useState('home');
   const location = useLocation();
   const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
@@ -17,10 +18,38 @@ export const Navbar = () => {
   useEffect(() => {
     const handleScroll = () => {
       setScrolled(window.scrollY > 40);
+
+      // Scroll-spy for homepage sections
+      if (location.pathname === '/') {
+        const nearBottom =
+          window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 120;
+        if (nearBottom && document.getElementById('contact')) {
+          setActiveSection('contact');
+          return;
+        }
+
+        const sectionIds = ['contact', 'team', 'why-us', 'services'];
+        const triggerY = window.innerHeight * 0.42;
+        let matched = 'home';
+
+        for (const id of sectionIds) {
+          const el = document.getElementById(id);
+          if (el) {
+            const rect = el.getBoundingClientRect();
+            if (rect.top <= triggerY && rect.bottom > 100) {
+              matched = id;
+              break;
+            }
+          }
+        }
+        setActiveSection(matched);
+      }
     };
+
+    handleScroll();
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
+  }, [location.pathname]);
 
   // Close mobile menu on route change
   useEffect(() => {
@@ -62,7 +91,7 @@ export const Navbar = () => {
       clearTimeout(t);
       window.removeEventListener('resize', updateSlider);
     };
-  }, [location.pathname, location.hash]);
+  }, [location.pathname, location.hash, activeSection]);
 
   const handleNavClick = (e, path) => {
     setMobileMenuOpen(false);
@@ -112,9 +141,16 @@ export const Navbar = () => {
           {/* Desktop Navigation with Animated Sliding Bar Indicator */}
           <nav ref={navContainerRef} className="hidden md:flex items-center gap-7 relative py-1">
             {navLinks.map((link) => {
-              const isExact = location.pathname === link.path && !location.hash;
-              const isHashActive = location.pathname === '/' && location.hash === link.path.substring(1);
-              const isActive = isExact || isHashActive;
+              let isActive = false;
+              if (location.pathname === '/') {
+                if (link.path === '/') isActive = activeSection === 'home';
+                else if (link.path === '/#services') isActive = activeSection === 'services';
+                else if (link.path === '/#why-us') isActive = activeSection === 'why-us';
+                else if (link.path === '/#team') isActive = activeSection === 'team';
+                else if (link.path === '/contact') isActive = activeSection === 'contact';
+              } else {
+                isActive = location.pathname === link.path;
+              }
 
               return (
                 <Link
@@ -122,9 +158,9 @@ export const Navbar = () => {
                   to={link.path}
                   data-active={isActive ? 'true' : 'false'}
                   onClick={(e) => handleNavClick(e, link.path)}
-                  className={`text-sm uppercase tracking-wider font-semibold transition-colors duration-200 py-1.5 cursor-pointer ${
+                  className={`text-sm uppercase tracking-wider font-semibold transition-all duration-200 py-1.5 cursor-pointer ${
                     isActive
-                      ? 'text-[#E10600] text-glow-subtle'
+                      ? 'text-[#E10600] drop-shadow-[0_0_12px_rgba(225,6,0,0.95)]'
                       : 'text-neutral-300 hover:text-white'
                   }`}
                 >
@@ -197,9 +233,16 @@ export const Navbar = () => {
           <div className="md:hidden mt-4 pt-4 pb-6 px-4 rounded-3xl bg-neutral-950/95 border border-neutral-800 backdrop-blur-xl animate-fadeIn">
             <div className="flex flex-col space-y-3">
               {navLinks.map((link) => {
-                const isExact = location.pathname === link.path && !location.hash;
-                const isHashActive = location.pathname === '/' && location.hash === link.path.substring(1);
-                const isActive = isExact || isHashActive;
+                let isActive = false;
+                if (location.pathname === '/') {
+                  if (link.path === '/') isActive = activeSection === 'home';
+                  else if (link.path === '/#services') isActive = activeSection === 'services';
+                  else if (link.path === '/#why-us') isActive = activeSection === 'why-us';
+                  else if (link.path === '/#team') isActive = activeSection === 'team';
+                  else if (link.path === '/contact') isActive = activeSection === 'contact';
+                } else {
+                  isActive = location.pathname === link.path;
+                }
 
                 return (
                   <Link

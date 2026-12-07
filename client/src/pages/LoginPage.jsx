@@ -24,10 +24,10 @@ export const LoginPage = () => {
   const [forgotEmail, setForgotEmail] = useState('');
   const [forgotLoading, setForgotLoading] = useState(false);
 
-  // If already authenticated, redirect to admin
+  // If already authenticated, redirect to admin (replace history so Back button skips /login)
   React.useEffect(() => {
     if (isAuthenticated) {
-      navigate('/admin');
+      navigate('/admin', { replace: true });
     }
   }, [isAuthenticated, navigate]);
 
@@ -48,7 +48,7 @@ export const LoginPage = () => {
       const res = await register(name, email, password);
       if (res.success) {
         toast.success('Admin account created! Redirecting to dashboard...');
-        navigate('/admin');
+        navigate('/admin', { replace: true });
       } else {
         toast.error(res.message);
       }
@@ -56,7 +56,7 @@ export const LoginPage = () => {
       const res = await login(email, password);
       if (res.success) {
         toast.success('Welcome back, Admin!');
-        navigate('/admin');
+        navigate('/admin', { replace: true });
       } else {
         toast.error(res.message);
       }
