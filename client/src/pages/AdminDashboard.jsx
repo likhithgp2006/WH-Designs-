@@ -134,21 +134,15 @@ export const AdminDashboard = () => {
   const fetchDesigns = async () => {
     setLoadingDesigns(true);
     try {
-      let remote = [];
-      try {
-        const res = await api.get('/designs');
-        if (res.data && res.data.data) {
-          remote = res.data.data;
-        }
-      } catch (e) {
-        console.warn('[Dashboard] Remote fetch note:', e.message);
+      const res = await api.get('/designs', { timeout: 8000 });
+      if (res.data && Array.isArray(res.data.data)) {
+        setDesigns(res.data.data);
+        try {
+          localStorage.setItem('wh_custom_designs', JSON.stringify(res.data.data));
+        } catch (_) {}
+        return;
       }
-
-      const local = getLocalDesigns();
-      const mergedMap = new Map();
-      local.forEach((d) => mergedMap.set(d._id, d));
-      remote.forEach((d) => mergedMap.set(d._id, d));
-      setDesigns(Array.from(mergedMap.values()));
+      setDesigns(getLocalDesigns());
     } catch (err) {
       console.warn('[Dashboard] Designs fallback:', err.message);
       setDesigns(getLocalDesigns());
@@ -306,7 +300,7 @@ export const AdminDashboard = () => {
       reader.onload = (ev) => {
         const img = new Image();
         img.onload = () => {
-          const maxDim = 1280;
+          const maxDim = 1080;
           let { width, height } = img;
           if (width > maxDim || height > maxDim) {
             if (width >= height) {
@@ -322,7 +316,7 @@ export const AdminDashboard = () => {
           canvas.height = height;
           const ctx = canvas.getContext('2d');
           ctx.drawImage(img, 0, 0, width, height);
-          resolve(canvas.toDataURL('image/jpeg', 0.84));
+          resolve(canvas.toDataURL('image/jpeg', 0.78));
         };
         img.onerror = () => resolve(ev.target.result);
         img.src = ev.target.result;
@@ -345,39 +339,7 @@ export const AdminDashboard = () => {
 
     setSavingDesign(true);
     try {
-      const formData = new FormData();
-      formData.append('title', designForm.title);
-      formData.append('category', designForm.category);
-      formData.append('description', designForm.description);
-      formData.append('specifications', designForm.specifications);
-      formData.append('clientName', designForm.clientName);
-      formData.append('featured', designForm.featured);
-      if (designForm.images) {
-        formData.append('images', designForm.images);
-      }
-      if (designForm.videoUrl) {
-        formData.append('videoUrl', designForm.videoUrl);
-      }
-
-      if (selectedFile) {
-        formData.append('image', selectedFile);
-      } else if (designForm.imageUrl) {
-        formData.append('imageUrl', designForm.imageUrl);
-      }
-
-      // Append multi-angle gallery image files
-      if (selectedGalleryFiles && selectedGalleryFiles.length > 0) {
-        selectedGalleryFiles.forEach((file) => {
-          formData.append('galleryImages', file);
-        });
-      }
-
-      // Append optional video walkaround file
-      if (selectedVideoFile) {
-        formData.append('video', selectedVideoFile);
-      }
-
-      // Convert uploaded primary + multi-angle gallery files into persistent Data URLs
+      // Convert uploaded primary + multi-angle gallery files into persistent compressed Data URLs
       const urlAngles = designForm.images
         ? designForm.images.split('\n').map((s) => s.trim()).filter(Boolean)
         : [];
@@ -410,7 +372,9 @@ export const AdminDashboard = () => {
         category: designForm.category,
         description: designForm.description.trim(),
         specifications: designForm.specifications
-          ? (Array.isArray(designForm.specifications) ? designForm.specifications : designForm.specifications.split(',').map((s) => s.trim()).filter(Boolean))
+          ? (Array.isArray(designForm.specifications)
+              ? designForm.specifications
+              : designForm.specifications.split(',').map((s) => s.trim()).filter(Boolean))
           : [],
         clientName: designForm.clientName.trim() || 'WH Client Fleet',
         featured: !!designForm.featured,
@@ -419,23 +383,23 @@ export const AdminDashboard = () => {
         videoUrl: selectedVideoFile ? '' : (videoPreviewUrl || designForm.videoUrl),
         createdAt: editingDesign ? editingDesign.createdAt : new Date().toISOString(),
       };
-      saveLocalDesign(newDesignObj);
 
+      // Save permanently to Supabase via authenticated backend API
+      let savedRecord = newDesignObj;
       try {
-        if (editingDesign) {
-          await api.put(`/designs/${editingDesign._id}`, formData, {
-            headers: { 'Content-Type': 'multipart/form-data' },
-          });
-        } else {
-          await api.post('/designs', formData, {
-            headers: { 'Content-Type': 'multipart/form-data' },
-          });
+        const res = editingDesign
+          ? await api.put(`/designs/${editingDesign._id}`, newDesignObj, { timeout: 15000 })
+          : await api.post('/designs', newDesignObj, { timeout: 15000 });
+        if (res.data && res.data.data) {
+          savedRecord = res.data.data;
         }
       } catch (apiErr) {
-        console.warn('[Dashboard] API save handled with local sync:', apiErr.message);
+        console.warn('[Dashboard] API save warning:', apiErr.message);
+        toast.error(apiErr.response?.data?.message || 'Could not reach cloud database — saved locally only.');
       }
 
-      toast.success(editingDesign ? 'Design updated successfully!' : 'Design created and published successfully!');
+      saveLocalDesign(savedRecord);
+      toast.success(editingDesign ? 'Design updated in Supabase!' : 'Design published to Supabase!');
       setDesignModalOpen(false);
       fetchDesigns();
       fetchStats();

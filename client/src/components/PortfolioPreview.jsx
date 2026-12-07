@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Eye, Sparkles, FolderKanban } from 'lucide-react';
 import api, { getLocalDesigns } from '../services/api';
+import { supabase } from '../supabase';
 import { DesignCard } from './DesignCard';
 import { LightboxModal } from './LightboxModal';
 
@@ -14,23 +15,42 @@ export const PortfolioPreview = () => {
     let isMounted = true;
     const fetchLatestDesigns = async () => {
       try {
-        setLoading(true);
-        let remote = [];
+        let remote = null;
         try {
           const res = await api.get('/designs?limit=6');
-          if (res.data && res.data.data) {
+          if (res.data && Array.isArray(res.data.data)) {
             remote = res.data.data;
           }
         } catch (err) {
           console.warn('[PortfolioPreview] API notice:', err.message);
         }
 
-        const local = getLocalDesigns();
-        const mergedMap = new Map();
-        local.forEach((d) => mergedMap.set(d._id, d));
-        remote.forEach((d) => mergedMap.set(d._id, d));
-        const all = Array.from(mergedMap.values()).slice(0, 6);
+        if (remote === null) {
+          try {
+            const { data, error } = await supabase
+              .from('designs')
+              .select('*')
+              .order('created_at', { ascending: false })
+              .limit(6);
+            if (!error && Array.isArray(data)) {
+              remote = data.map((row) => ({
+                _id: row.id,
+                title: row.title,
+                category: row.category,
+                description: row.description,
+                imageUrl: row.image_url,
+                images: Array.isArray(row.images) ? row.images : [],
+                videoUrl: row.video_url || '',
+                specifications: Array.isArray(row.specifications) ? row.specifications : [],
+                clientName: row.client_name || 'WH Client Fleet',
+                featured: Boolean(row.featured),
+                createdAt: row.created_at,
+              }));
+            }
+          } catch (_) {}
+        }
 
+        const all = (remote !== null ? remote : getLocalDesigns()).slice(0, 6);
         if (isMounted) {
           setDesigns(all);
         }

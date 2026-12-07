@@ -1,35 +1,28 @@
-const Design = require('../models/Design');
-const Enquiry = require('../models/Enquiry');
+const { fetchDesignsFromSupabase } = require('../config/supabaseClient');
 
-// @desc    Get dashboard statistics
+// @desc    Get dashboard statistics from Supabase
 // @route   GET /api/stats
 // @access  Private (Admin)
-exports.getStats = async (req, res, next) => {
+exports.getStats = async (req, res) => {
   try {
-    let totalDesigns = 0;
-    let totalEnquiries = 0;
-    let newEnquiries = 0;
-    let busDesigns = 0;
-    let interiorBoards = 0;
-    let digitalBoards = 0;
-
+    let designs = [];
     try {
-      totalDesigns = await Design.countDocuments();
-      totalEnquiries = await Enquiry.countDocuments();
-      newEnquiries = await Enquiry.countDocuments({ status: 'new' });
-      busDesigns = await Design.countDocuments({ category: { $in: ['bus-exterior', '3d-bus'] } });
-      interiorBoards = await Design.countDocuments({ category: 'interior-name-board' });
-      digitalBoards = await Design.countDocuments({ category: 'digital-name-board' });
-    } catch (dbErr) {
-      console.warn('[Stats DB Warning]:', dbErr.message);
+      designs = await fetchDesignsFromSupabase();
+    } catch (sbErr) {
+      console.warn('[Stats Supabase Warning]:', sbErr.message);
     }
+
+    const totalDesigns = designs.length;
+    const busDesigns = designs.filter(
+      (d) => d.category === 'bus-exterior' || d.category === '3d-bus'
+    ).length;
+    const interiorBoards = designs.filter((d) => d.category === 'interior-name-board').length;
+    const digitalBoards = designs.filter((d) => d.category === 'digital-name-board').length;
 
     res.status(200).json({
       success: true,
       data: {
         totalDesigns,
-        totalEnquiries,
-        newEnquiries,
         categories: {
           'bus-exterior': busDesigns,
           '3d-bus': busDesigns,
@@ -43,8 +36,6 @@ exports.getStats = async (req, res, next) => {
       success: true,
       data: {
         totalDesigns: 0,
-        totalEnquiries: 0,
-        newEnquiries: 0,
         categories: {
           'bus-exterior': 0,
           '3d-bus': 0,

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Search } from 'lucide-react';
 import api, { getLocalDesigns } from '../services/api';
+import { supabase } from '../supabase';
 import { DesignCard } from '../components/DesignCard';
 import { LightboxModal } from '../components/LightboxModal';
 
@@ -29,57 +30,78 @@ export const PortfolioPage = () => {
     }
   }, [searchParams]);
 
-  // Fetch designs from backend API / database
+  // Fetch designs from backend API / Supabase
   useEffect(() => {
+    let isMounted = true;
     const fetchDesigns = async () => {
-      setLoading(true);
       try {
-        const queryParams = new URLSearchParams();
-        if (activeCategory !== 'all') {
-          queryParams.append('category', activeCategory);
-        }
-        if (searchQuery.trim()) {
-          queryParams.append('search', searchQuery.trim());
-        }
-
-        let remoteDesigns = [];
+        let remoteDesigns = null;
         try {
-          const res = await api.get(`/designs?${queryParams.toString()}`);
-          if (res.data && res.data.data) {
+          const res = await api.get('/designs');
+          if (res.data && Array.isArray(res.data.data)) {
             remoteDesigns = res.data.data;
           }
         } catch (apiErr) {
-          console.warn('[PortfolioPage] API fetch note:', apiErr.message);
+          console.warn('[PortfolioPage] API note, reading Supabase directly:', apiErr.message);
         }
 
-        const local = getLocalDesigns();
-        const mergedMap = new Map();
-        local.forEach((d) => mergedMap.set(d._id, d));
-        remoteDesigns.forEach((d) => mergedMap.set(d._id, d));
+        // Direct Supabase read fallback if API is warming up
+        if (remoteDesigns === null) {
+          try {
+            const { data, error } = await supabase
+              .from('designs')
+              .select('*')
+              .order('created_at', { ascending: false });
+            if (!error && Array.isArray(data)) {
+              remoteDesigns = data.map((row) => ({
+                _id: row.id,
+                title: row.title,
+                category: row.category,
+                description: row.description,
+                imageUrl: row.image_url,
+                images: Array.isArray(row.images) ? row.images : [],
+                videoUrl: row.video_url || '',
+                specifications: Array.isArray(row.specifications) ? row.specifications : [],
+                clientName: row.client_name || 'WH Client Fleet',
+                featured: Boolean(row.featured),
+                createdAt: row.created_at,
+              }));
+            }
+          } catch (_) {}
+        }
 
-        let allDesigns = Array.from(mergedMap.values());
+        let allDesigns = remoteDesigns !== null ? remoteDesigns : getLocalDesigns();
+        if (remoteDesigns !== null) {
+          try {
+            localStorage.setItem('wh_custom_designs', JSON.stringify(remoteDesigns));
+          } catch (_) {}
+        }
+
         if (activeCategory !== 'all') {
           allDesigns = allDesigns.filter((d) => d.category === activeCategory);
         }
         if (searchQuery.trim()) {
           const q = searchQuery.toLowerCase().trim();
-          allDesigns = allDesigns.filter((d) =>
-            (d.title && d.title.toLowerCase().includes(q)) ||
-            (d.clientName && d.clientName.toLowerCase().includes(q)) ||
-            (d.description && d.description.toLowerCase().includes(q))
+          allDesigns = allDesigns.filter(
+            (d) =>
+              (d.title && d.title.toLowerCase().includes(q)) ||
+              (d.clientName && d.clientName.toLowerCase().includes(q)) ||
+              (d.description && d.description.toLowerCase().includes(q))
           );
         }
 
-        setDesigns(allDesigns);
+        if (isMounted) setDesigns(allDesigns);
       } catch (err) {
-        console.warn('[PortfolioPage] Fallback display:', err.message);
-        setDesigns(getLocalDesigns());
+        if (isMounted) setDesigns(getLocalDesigns());
       } finally {
-        setLoading(false);
+        if (isMounted) setLoading(false);
       }
     };
 
     fetchDesigns();
+    return () => {
+      isMounted = false;
+    };
   }, [activeCategory, searchQuery]);
 
   const handleCategoryChange = (catId) => {

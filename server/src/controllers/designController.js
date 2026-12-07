@@ -1,48 +1,52 @@
 const Design = require('../models/Design');
-const fs = require('fs');
-const path = require('path');
+const {
+  fetchDesignsFromSupabase,
+  fetchDesignByIdFromSupabase,
+  upsertDesignInSupabase,
+  deleteDesignInSupabase,
+} = require('../config/supabaseClient');
 
-// @desc    Get all designs (supports ?category= and pagination or all)
+// @desc    Get all designs (supports ?category=, ?search=, ?featured=, ?limit=, ?page=)
 // @route   GET /api/designs
 // @access  Public
-exports.getDesigns = async (req, res, next) => {
+exports.getDesigns = async (req, res) => {
   try {
     const { category, search, limit, page, featured } = req.query;
+    let designs = [];
 
-    const query = {};
+    try {
+      designs = await fetchDesignsFromSupabase();
+    } catch (sbErr) {
+      console.warn('[Designs Supabase Warning]:', sbErr.message);
+      if (Design.db?.readyState === 1) {
+        designs = await Design.find({}).sort({ createdAt: -1 });
+      }
+    }
 
     if (category && category !== 'all') {
-      query.category = category;
+      designs = designs.filter((d) => d.category === category);
     }
 
     if (featured === 'true') {
-      query.featured = true;
+      designs = designs.filter((d) => d.featured);
     }
 
     if (search) {
-      query.$or = [
-        { title: { $regex: search, $options: 'i' } },
-        { description: { $regex: search, $options: 'i' } },
-        { clientName: { $regex: search, $options: 'i' } },
-      ];
+      const q = String(search).toLowerCase().trim();
+      designs = designs.filter(
+        (d) =>
+          (d.title && d.title.toLowerCase().includes(q)) ||
+          (d.description && d.description.toLowerCase().includes(q)) ||
+          (d.clientName && d.clientName.toLowerCase().includes(q))
+      );
     }
 
-    let queryBuilder = Design.find(query).sort({ createdAt: -1 });
-
+    const total = designs.length;
     if (limit) {
       const pageNum = parseInt(page, 10) || 1;
       const limitNum = parseInt(limit, 10) || 6;
       const skip = (pageNum - 1) * limitNum;
-      queryBuilder = queryBuilder.skip(skip).limit(limitNum);
-    }
-
-    let designs = [];
-    let total = 0;
-    try {
-      designs = await queryBuilder;
-      total = await Design.countDocuments(query);
-    } catch (dbErr) {
-      console.warn('[Designs DB Warning]:', dbErr.message);
+      designs = designs.slice(skip, skip + limitNum);
     }
 
     res.status(200).json({
@@ -66,7 +70,16 @@ exports.getDesigns = async (req, res, next) => {
 // @access  Public
 exports.getDesignById = async (req, res, next) => {
   try {
-    const design = await Design.findById(req.params.id);
+    let design = null;
+    try {
+      design = await fetchDesignByIdFromSupabase(req.params.id);
+    } catch (sbErr) {
+      console.warn('[Design By ID Supabase Warning]:', sbErr.message);
+    }
+
+    if (!design && Design.db?.readyState === 1) {
+      design = await Design.findById(req.params.id).catch(() => null);
+    }
 
     if (!design) {
       return res.status(404).json({
@@ -84,80 +97,98 @@ exports.getDesignById = async (req, res, next) => {
   }
 };
 
+function parseDesignPayload(req) {
+  const { _id, id, title, category, description, specifications, clientName, featured, images, videoUrl: inputVideoUrl } =
+    req.body;
+
+  let imageUrl = req.body.imageUrl || '';
+  let videoUrl = inputVideoUrl || '';
+
+  if (req.files) {
+    if (req.files.image && req.files.image[0]) {
+      imageUrl = `/uploads/${req.files.image[0].filename}`;
+    }
+    if (req.files.video && req.files.video[0]) {
+      videoUrl = `/uploads/${req.files.video[0].filename}`;
+    }
+  } else if (req.file) {
+    imageUrl = `/uploads/${req.file.filename}`;
+  }
+
+  let imagesArray = [];
+  if (images) {
+    if (Array.isArray(images)) {
+      imagesArray = images.filter(Boolean);
+    } else if (typeof images === 'string') {
+      try {
+        const parsed = JSON.parse(images);
+        if (Array.isArray(parsed)) imagesArray = parsed.filter(Boolean);
+        else imagesArray = images.split('\n').map((s) => s.trim()).filter(Boolean);
+      } catch (_) {
+        imagesArray = images.split('\n').map((s) => s.trim()).filter(Boolean);
+      }
+    }
+  }
+
+  if (req.files && req.files.galleryImages && req.files.galleryImages.length > 0) {
+    req.files.galleryImages.forEach((f) => {
+      imagesArray.push(`/uploads/${f.filename}`);
+    });
+  }
+
+  if (!imageUrl && imagesArray.length > 0) {
+    imageUrl = imagesArray[0];
+  }
+
+  if (imageUrl && !imagesArray.includes(imageUrl)) {
+    imagesArray.unshift(imageUrl);
+  }
+
+  let specsArray = [];
+  if (specifications) {
+    if (Array.isArray(specifications)) {
+      specsArray = specifications;
+    } else if (typeof specifications === 'string') {
+      specsArray = specifications.split(',').map((s) => s.trim()).filter(Boolean);
+    }
+  }
+
+  return {
+    _id: _id || id || `design-${Date.now()}`,
+    title: String(title || '').trim(),
+    category: category || 'bus-exterior',
+    description: String(description || '').trim(),
+    imageUrl,
+    images: imagesArray,
+    videoUrl,
+    specifications: specsArray,
+    clientName: clientName || 'WH Client Fleet',
+    featured: featured === true || featured === 'true',
+  };
+}
+
 // @desc    Create new design
 // @route   POST /api/designs
 // @access  Private (Admin)
 exports.createDesign = async (req, res, next) => {
   try {
-    const { title, category, description, specifications, clientName, featured, images, videoUrl: inputVideoUrl } = req.body;
+    const payload = parseDesignPayload(req);
 
-    let imageUrl = req.body.imageUrl;
-    let videoUrl = inputVideoUrl || '';
-
-    // Handle uploaded files (single primary image, gallery images, video)
-    if (req.files) {
-      if (req.files.image && req.files.image[0]) {
-        imageUrl = `/uploads/${req.files.image[0].filename}`;
-      }
-      if (req.files.video && req.files.video[0]) {
-        videoUrl = `/uploads/${req.files.video[0].filename}`;
-      }
-    } else if (req.file) {
-      imageUrl = `/uploads/${req.file.filename}`;
-    }
-
-    // Process multiple image URLs if provided
-    let imagesArray = [];
-    if (images) {
-      if (Array.isArray(images)) {
-        imagesArray = images.filter(Boolean);
-      } else if (typeof images === 'string') {
-        imagesArray = images.split('\n').map((s) => s.trim()).filter(Boolean);
-      }
-    }
-
-    // Merge any uploaded gallery files
-    if (req.files && req.files.galleryImages && req.files.galleryImages.length > 0) {
-      req.files.galleryImages.forEach((f) => {
-        imagesArray.push(`/uploads/${f.filename}`);
+    if (!payload.title || !payload.description) {
+      return res.status(400).json({
+        success: false,
+        message: 'Title and description are required',
       });
     }
 
-    if (!imageUrl && imagesArray.length > 0) {
-      imageUrl = imagesArray[0];
-    }
-
-    if (imageUrl && !imagesArray.includes(imageUrl)) {
-      imagesArray.unshift(imageUrl);
-    }
-
-    if (!imageUrl) {
+    if (!payload.imageUrl) {
       return res.status(400).json({
         success: false,
         message: 'Please upload an image or provide an image URL',
       });
     }
 
-    let specsArray = [];
-    if (specifications) {
-      if (Array.isArray(specifications)) {
-        specsArray = specifications;
-      } else if (typeof specifications === 'string') {
-        specsArray = specifications.split(',').map((s) => s.trim()).filter(Boolean);
-      }
-    }
-
-    const design = await Design.create({
-      title,
-      category,
-      description,
-      imageUrl,
-      images: imagesArray,
-      videoUrl,
-      specifications: specsArray,
-      clientName: clientName || 'Premium Client',
-      featured: featured === true || featured === 'true',
-    });
+    const design = await upsertDesignInSupabase(payload);
 
     res.status(201).json({
       success: true,
@@ -174,68 +205,29 @@ exports.createDesign = async (req, res, next) => {
 // @access  Private (Admin)
 exports.updateDesign = async (req, res, next) => {
   try {
-    let design = await Design.findById(req.params.id);
-
-    if (!design) {
+    const existing = await fetchDesignByIdFromSupabase(req.params.id).catch(() => null);
+    if (!existing) {
       return res.status(404).json({
         success: false,
         message: 'Design not found',
       });
     }
 
-    const updateData = { ...req.body };
+    const payload = parseDesignPayload(req);
+    const merged = {
+      ...existing,
+      ...payload,
+      _id: req.params.id,
+      imageUrl: payload.imageUrl || existing.imageUrl,
+      images: payload.images.length > 0 ? payload.images : existing.images,
+    };
 
-    if (req.files) {
-      if (req.files.image && req.files.image[0]) {
-        updateData.imageUrl = `/uploads/${req.files.image[0].filename}`;
-      }
-      if (req.files.video && req.files.video[0]) {
-        updateData.videoUrl = `/uploads/${req.files.video[0].filename}`;
-      }
-    } else if (req.file) {
-      updateData.imageUrl = `/uploads/${req.file.filename}`;
-    }
-
-    let existingImages = design.images || [];
-    if (updateData.images) {
-      if (typeof updateData.images === 'string') {
-        existingImages = updateData.images.split('\n').map((s) => s.trim()).filter(Boolean);
-      } else if (Array.isArray(updateData.images)) {
-        existingImages = updateData.images.filter(Boolean);
-      }
-    }
-
-    if (req.files && req.files.galleryImages && req.files.galleryImages.length > 0) {
-      req.files.galleryImages.forEach((f) => {
-        existingImages.push(`/uploads/${f.filename}`);
-      });
-    }
-
-    if (updateData.imageUrl && !existingImages.includes(updateData.imageUrl)) {
-      existingImages.unshift(updateData.imageUrl);
-    }
-    updateData.images = existingImages;
-
-    if (updateData.specifications && typeof updateData.specifications === 'string') {
-      updateData.specifications = updateData.specifications
-        .split(',')
-        .map((s) => s.trim())
-        .filter(Boolean);
-    }
-
-    if (updateData.featured !== undefined) {
-      updateData.featured = updateData.featured === true || updateData.featured === 'true';
-    }
-
-    design = await Design.findByIdAndUpdate(req.params.id, updateData, {
-      new: true,
-      runValidators: true,
-    });
+    const updated = await upsertDesignInSupabase(merged);
 
     res.status(200).json({
       success: true,
       message: 'Design updated successfully',
-      data: design,
+      data: updated,
     });
   } catch (error) {
     next(error);
@@ -247,29 +239,7 @@ exports.updateDesign = async (req, res, next) => {
 // @access  Private (Admin)
 exports.deleteDesign = async (req, res, next) => {
   try {
-    const design = await Design.findById(req.params.id);
-
-    if (!design) {
-      return res.status(404).json({
-        success: false,
-        message: 'Design not found',
-      });
-    }
-
-    // If local file, attempt to clean up
-    if (design.imageUrl && design.imageUrl.startsWith('/uploads/')) {
-      const filename = path.basename(design.imageUrl);
-      const filePath = path.join(__dirname, '../../uploads', filename);
-      if (fs.existsSync(filePath)) {
-        try {
-          fs.unlinkSync(filePath);
-        } catch (unlinkErr) {
-          console.warn('[Design Controller] Could not delete image file:', unlinkErr.message);
-        }
-      }
-    }
-
-    await Design.findByIdAndDelete(req.params.id);
+    await deleteDesignInSupabase(req.params.id);
 
     res.status(200).json({
       success: true,
