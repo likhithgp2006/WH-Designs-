@@ -48,12 +48,15 @@ app.use(
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
-// Ensure database connection for serverless / service invocations (BEFORE routes)
+// Ensure optional MongoDB connection only when a remote MONGO_URI is configured
 app.use(async (req, res, next) => {
-  try {
-    await connectDB();
-  } catch (e) {
-    console.warn('[DB Middleware Warning]:', e.message);
+  const remoteMongo = process.env.MONGO_URI && !process.env.MONGO_URI.includes('127.0.0.1');
+  if (remoteMongo) {
+    try {
+      await connectDB();
+    } catch (e) {
+      console.warn('[DB Middleware Warning]:', e.message);
+    }
   }
   next();
 });
@@ -125,8 +128,8 @@ const startServer = async () => {
 // Export app for serverless / Vercel service wrappers
 module.exports = app;
 
-// Start server if run directly
-if (require.main === module || !process.env.VERCEL) {
+// Start server only when executed directly (never on Vercel/Netlify serverless imports)
+if (require.main === module) {
   startServer();
 }
 

@@ -15,8 +15,18 @@ const connectDB = async () => {
   isConnecting = true;
   const mongoURI = process.env.MONGO_URI || process.env.MONGODB_URI;
 
+  const isServerless = Boolean(
+    process.env.VERCEL || process.env.NETLIFY || process.env.AWS_LAMBDA_FUNCTION_NAME
+  );
+
+  // Skip MongoDB in serverless/Supabase mode unless a remote MONGO_URI is explicitly provided
+  if (isServerless && (!mongoURI || mongoURI.includes('127.0.0.1') || mongoURI.includes('localhost'))) {
+    isConnecting = false;
+    return null;
+  }
+
   try {
-    if (mongoURI) {
+    if (mongoURI && !mongoURI.includes('127.0.0.1')) {
       const conn = await mongoose.connect(mongoURI, {
         serverSelectionTimeoutMS: 3000,
       });
@@ -25,31 +35,31 @@ const connectDB = async () => {
       return conn;
     }
 
-    // If local development without explicit MONGO_URI
-    if (!process.env.VERCEL) {
+    // Local development optional MongoDB
+    if (!isServerless && process.env.NODE_ENV !== 'production') {
       try {
         const conn = await mongoose.connect('mongodb://127.0.0.1:27017/wh-designs', {
-          serverSelectionTimeoutMS: 2000,
+          serverSelectionTimeoutMS: 1500,
         });
         console.log(`[Database] Local MongoDB Connected: ${conn.connection.host}`);
         isConnecting = false;
         return conn;
       } catch (localErr) {
-        // Fallback to in-memory server only in local environment
-        try {
-          const { MongoMemoryServer } = require('mongodb-memory-server');
-          const mongod = await MongoMemoryServer.create();
-          const inMemoryUri = mongod.getUri();
-          const conn = await mongoose.connect(inMemoryUri);
-          console.log(`[Database] In-Memory MongoDB Connected at: ${inMemoryUri}`);
-          isConnecting = false;
-          return conn;
-        } catch (memErr) {
-          console.warn('[Database] In-memory MongoDB not available:', memErr.message);
+        if (process.env.USE_IN_MEMORY_MONGO === 'true') {
+          try {
+            const memPkg = 'mongodb-memory-server';
+            const { MongoMemoryServer } = require(memPkg);
+            const mongod = await MongoMemoryServer.create();
+            const inMemoryUri = mongod.getUri();
+            const conn = await mongoose.connect(inMemoryUri);
+            console.log(`[Database] In-Memory MongoDB Connected at: ${inMemoryUri}`);
+            isConnecting = false;
+            return conn;
+          } catch (memErr) {
+            console.warn('[Database] In-memory MongoDB not available:', memErr.message);
+          }
         }
       }
-    } else {
-      console.warn('[Database] Running in Vercel environment. MONGO_URI not provided or connecting...');
     }
   } catch (err) {
     console.warn(`[Database] MongoDB connection attempt warning: ${err.message}`);

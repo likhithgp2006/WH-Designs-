@@ -2,8 +2,11 @@ const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
 
-// Use /tmp/uploads on Vercel (read-only /var/task) or local uploads folder
-const uploadDir = process.env.VERCEL
+// Use /tmp/uploads on Vercel/Netlify/Lambda (read-only app bundle) or local uploads folder
+const isServerless = Boolean(
+  process.env.VERCEL || process.env.NETLIFY || process.env.AWS_LAMBDA_FUNCTION_NAME
+);
+const uploadDir = isServerless
   ? '/tmp/uploads'
   : path.join(__dirname, '../../uploads');
 
