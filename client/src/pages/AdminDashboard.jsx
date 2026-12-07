@@ -39,13 +39,11 @@ export const AdminDashboard = () => {
   const navigate = useNavigate();
   const toast = useToast();
 
-  const [activeTab, setActiveTab] = useState('overview'); // 'overview' | 'designs' | 'enquiries' | 'team'
+  const [activeTab, setActiveTab] = useState('overview'); // 'overview' | 'designs' | 'team' | 'admins'
 
   // Stats
   const [stats, setStats] = useState({
     totalDesigns: 0,
-    totalEnquiries: 0,
-    newEnquiries: 0,
     categories: { '3d-bus': 0, 'interior-name-board': 0, 'digital-name-board': 0 },
   });
 
@@ -73,12 +71,6 @@ export const AdminDashboard = () => {
   const [previewUrl, setPreviewUrl] = useState('');
   const [videoPreviewUrl, setVideoPreviewUrl] = useState('');
   const [savingDesign, setSavingDesign] = useState(false);
-
-  // Enquiries state
-  const [enquiries, setEnquiries] = useState([]);
-  const [loadingEnquiries, setLoadingEnquiries] = useState(false);
-  const [selectedEnquiry, setSelectedEnquiry] = useState(null);
-  const [enquiryFilter, setEnquiryFilter] = useState('all');
 
   // Team State
   const [team, setTeam] = useState(fallbackTeam);
@@ -124,7 +116,6 @@ export const AdminDashboard = () => {
     if (!isAuthenticated) return;
     fetchStats();
     fetchDesigns();
-    fetchEnquiries();
     fetchTeam();
     fetchAdmins();
   }, [isAuthenticated]);
@@ -163,20 +154,6 @@ export const AdminDashboard = () => {
       setDesigns(getLocalDesigns());
     } finally {
       setLoadingDesigns(false);
-    }
-  };
-
-  const fetchEnquiries = async () => {
-    setLoadingEnquiries(true);
-    try {
-      const res = await api.get('/contact');
-      if (res.data && res.data.data) {
-        setEnquiries(res.data.data);
-      }
-    } catch (err) {
-      console.warn('[Dashboard] Enquiries fetch failed:', err.message);
-    } finally {
-      setLoadingEnquiries(false);
     }
   };
 
@@ -433,32 +410,6 @@ export const AdminDashboard = () => {
     }
   };
 
-  const handleUpdateStatus = async (id, status) => {
-    try {
-      await api.put(`/contact/${id}`, { status });
-      toast.success(`Enquiry marked as ${status}`);
-      fetchEnquiries();
-      fetchStats();
-    } catch (err) {
-      toast.error('Failed to update status');
-    }
-  };
-
-  const handleDeleteEnquiry = async (id) => {
-    if (!window.confirm('Delete this enquiry record?')) return;
-    try {
-      await api.delete(`/contact/${id}`);
-      toast.success('Enquiry deleted');
-      fetchEnquiries();
-      fetchStats();
-      if (selectedEnquiry && selectedEnquiry._id === id) {
-        setSelectedEnquiry(null);
-      }
-    } catch (err) {
-      toast.error('Failed to delete enquiry');
-    }
-  };
-
   // Team Handlers
   const handleOpenTeamModal = (member = null) => {
     if (member) {
@@ -559,11 +510,6 @@ export const AdminDashboard = () => {
     }
   };
 
-  const filteredEnquiries = enquiries.filter((item) => {
-    if (enquiryFilter === 'all') return true;
-    return item.status === enquiryFilter;
-  });
-
   if (authLoading || !isAuthenticated) {
     return null;
   }
@@ -647,21 +593,6 @@ export const AdminDashboard = () => {
             Designs ({designs.length})
           </button>
           <button
-            onClick={() => setActiveTab('enquiries')}
-            className={`whitespace-nowrap px-4 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all cursor-pointer relative ${
-              activeTab === 'enquiries'
-                ? 'bg-[#E10600] text-white shadow-[0_0_12px_#E10600]'
-                : 'text-neutral-400 hover:text-white'
-            }`}
-          >
-            Enquiries ({enquiries.length})
-            {stats.newEnquiries > 0 && (
-              <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-[#E10600] text-white text-[10px] font-black flex items-center justify-center animate-pulse">
-                {stats.newEnquiries}
-              </span>
-            )}
-          </button>
-          <button
             onClick={() => setActiveTab('team')}
             className={`whitespace-nowrap px-4 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
               activeTab === 'team'
@@ -689,8 +620,8 @@ export const AdminDashboard = () => {
         {/* TAB 1: OVERVIEW */}
         {activeTab === 'overview' && (
           <div className="space-y-10">
-            {/* 4 Metric Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            {/* Metric Cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
               <div className="p-6 rounded-3xl bg-neutral-950 border border-neutral-800 hover:border-[#E10600]/40 transition-all">
                 <div className="flex items-center justify-between mb-4">
                   <span className="text-xs uppercase font-extrabold tracking-wider text-neutral-400">
@@ -712,40 +643,6 @@ export const AdminDashboard = () => {
               <div className="p-6 rounded-3xl bg-neutral-950 border border-neutral-800 hover:border-[#E10600]/40 transition-all">
                 <div className="flex items-center justify-between mb-4">
                   <span className="text-xs uppercase font-extrabold tracking-wider text-neutral-400">
-                    Total Enquiries
-                  </span>
-                  <div className="w-10 h-10 rounded-xl bg-[#E10600]/20 text-[#E10600] flex items-center justify-center">
-                    <MessageSquare className="w-5 h-5" />
-                  </div>
-                </div>
-                <div className="text-4xl font-black text-white text-glow-subtle font-heading">
-                  {stats.totalEnquiries}
-                </div>
-                <div className="mt-4 pt-4 border-t border-neutral-900 text-xs text-neutral-500">
-                  Received via website contact portal
-                </div>
-              </div>
-
-              <div className="p-6 rounded-3xl bg-neutral-950 border border-[#E10600]/40 shadow-[0_0_20px_rgba(225,6,0,0.2)]">
-                <div className="flex items-center justify-between mb-4">
-                  <span className="text-xs uppercase font-extrabold tracking-wider text-[#E10600]">
-                    Action Required
-                  </span>
-                  <div className="w-10 h-10 rounded-xl bg-[#E10600] text-white flex items-center justify-center shadow-[0_0_15px_#E10600]">
-                    <Sparkles className="w-5 h-5" />
-                  </div>
-                </div>
-                <div className="text-4xl font-black text-[#E10600] text-glow font-heading">
-                  {stats.newEnquiries} New
-                </div>
-                <div className="mt-4 pt-4 border-t border-neutral-900 text-xs text-neutral-400">
-                  Unread leads awaiting reply
-                </div>
-              </div>
-
-              <div className="p-6 rounded-3xl bg-neutral-950 border border-neutral-800 hover:border-[#E10600]/40 transition-all">
-                <div className="flex items-center justify-between mb-4">
-                  <span className="text-xs uppercase font-extrabold tracking-wider text-neutral-400">
                     Team Roster
                   </span>
                   <div className="w-10 h-10 rounded-xl bg-[#E10600]/20 text-[#E10600] flex items-center justify-center">
@@ -756,63 +653,13 @@ export const AdminDashboard = () => {
                   {team.length} Members
                 </div>
                 <div className="mt-4 pt-4 border-t border-neutral-900 text-xs text-neutral-500 flex justify-between">
-                  <span>Manager & Designers</span>
+                  <span>Manager, Designer & Co-Ordinator</span>
                 </div>
               </div>
             </div>
 
-            {/* Quick Actions & Recent Enquiries */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-              {/* Recent Enquiries Preview */}
-              <div className="p-6 rounded-3xl bg-neutral-950 border border-neutral-800">
-                <div className="flex items-center justify-between mb-6">
-                  <h3 className="text-lg font-bold uppercase text-white">
-                    Recent Inquiries
-                  </h3>
-                  <button
-                    onClick={() => setActiveTab('enquiries')}
-                    className="text-xs text-[#E10600] hover:underline font-bold uppercase cursor-pointer"
-                  >
-                    View All
-                  </button>
-                </div>
-                {enquiries.slice(0, 4).map((enq) => (
-                  <div
-                    key={enq._id}
-                    className="p-4 rounded-2xl bg-black border border-neutral-900 mb-3 flex items-center justify-between"
-                  >
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="font-bold text-sm text-white">{enq.name}</span>
-                        <span
-                          className={`text-[9px] uppercase px-2 py-0.5 rounded-full font-black ${
-                            enq.status === 'new'
-                              ? 'bg-[#E10600] text-white'
-                              : 'bg-neutral-800 text-neutral-400'
-                          }`}
-                        >
-                          {enq.status}
-                        </span>
-                      </div>
-                      <span className="text-xs text-neutral-400 block mt-0.5">
-                        {enq.service} • {enq.phone}
-                      </span>
-                    </div>
-                    <button
-                      onClick={() => {
-                        setSelectedEnquiry(enq);
-                        setActiveTab('enquiries');
-                      }}
-                      className="px-3 py-1.5 rounded-lg bg-neutral-900 hover:bg-[#E10600] text-xs font-semibold text-neutral-300 hover:text-white transition-colors cursor-pointer"
-                    >
-                      Inspect
-                    </button>
-                  </div>
-                ))}
-              </div>
-
-              {/* Portfolio Quick Status */}
-              <div className="p-6 rounded-3xl bg-neutral-950 border border-neutral-800 flex flex-col justify-between">
+            {/* Portfolio Quick Status */}
+            <div className="p-6 rounded-3xl bg-neutral-950 border border-neutral-800 flex flex-col justify-between">
                 <div>
                   <div className="flex items-center justify-between mb-6">
                     <h3 className="text-lg font-bold uppercase text-white">
@@ -849,7 +696,6 @@ export const AdminDashboard = () => {
                   Tagline: "WORK HITS DIFFERENT" active across studio systems.
                 </div>
               </div>
-            </div>
           </div>
         )}
 
@@ -947,204 +793,7 @@ export const AdminDashboard = () => {
           </div>
         )}
 
-        {/* TAB 3: MANAGE ENQUIRIES */}
-        {activeTab === 'enquiries' && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-            {/* Left: Enquiries list (7 cols) */}
-            <div className="lg:col-span-7">
-              {/* Filter pills */}
-              <div className="flex items-center gap-2 mb-6 bg-neutral-950 p-2 rounded-2xl border border-neutral-900">
-                {['all', 'new', 'read', 'replied'].map((st) => (
-                  <button
-                    key={st}
-                    onClick={() => setEnquiryFilter(st)}
-                    className={`px-4 py-1.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all cursor-pointer ${
-                      enquiryFilter === st
-                        ? 'bg-[#E10600] text-white shadow-[0_0_10px_#E10600]'
-                        : 'text-neutral-400 hover:text-white'
-                    }`}
-                  >
-                    {st}
-                  </button>
-                ))}
-              </div>
-
-              {loadingEnquiries ? (
-                <div className="py-20 text-center text-neutral-400">Loading enquiries...</div>
-              ) : filteredEnquiries.length > 0 ? (
-                <div className="space-y-4">
-                  {filteredEnquiries.map((enq) => {
-                    const isSelected = selectedEnquiry?._id === enq._id;
-                    return (
-                      <div
-                        key={enq._id}
-                        onClick={() => setSelectedEnquiry(enq)}
-                        className={`p-6 rounded-3xl cursor-pointer transition-all border ${
-                          isSelected
-                            ? 'bg-neutral-900 border-[#E10600] shadow-[0_0_20px_rgba(225,6,0,0.3)]'
-                            : 'bg-neutral-950 border-neutral-800 hover:border-neutral-700'
-                        }`}
-                      >
-                        <div className="flex items-start justify-between gap-4 mb-2">
-                          <div>
-                            <div className="flex items-center gap-2">
-                              <h4 className="font-bold text-white text-base">{enq.name}</h4>
-                              <span
-                                className={`text-[9px] uppercase px-2 py-0.5 rounded-full font-black ${
-                                  enq.status === 'new'
-                                    ? 'bg-[#E10600] text-white'
-                                    : enq.status === 'replied'
-                                    ? 'bg-emerald-600 text-white'
-                                    : 'bg-neutral-800 text-neutral-400'
-                                }`}
-                              >
-                                {enq.status}
-                              </span>
-                            </div>
-                            <span className="text-xs text-[#E10600] font-semibold">
-                              {enq.service}
-                            </span>
-                          </div>
-
-                          <span className="text-[10px] text-neutral-500">
-                            {new Date(enq.createdAt).toLocaleDateString()}
-                          </span>
-                        </div>
-
-                        <p className="text-xs text-neutral-300 line-clamp-2 leading-relaxed">
-                          {enq.message}
-                        </p>
-                      </div>
-                    );
-                  })}
-                </div>
-              ) : (
-                <div className="py-20 text-center bg-neutral-950 rounded-3xl border border-neutral-900">
-                  <MessageSquare className="w-10 h-10 text-neutral-600 mx-auto mb-3" />
-                  <p className="text-sm text-neutral-400">No enquiries matching filter.</p>
-                </div>
-              )}
-            </div>
-
-            {/* Right: Selected Enquiry Detail View (5 cols) */}
-            <div className="lg:col-span-5">
-              {selectedEnquiry ? (
-                <div className="sticky top-28 p-8 rounded-3xl bg-neutral-950 border border-[#E10600]/40 shadow-[0_0_30px_rgba(225,6,0,0.2)]">
-                  <div className="flex items-center justify-between pb-6 border-b border-neutral-900 mb-6">
-                    <div>
-                      <span className="text-[10px] text-[#E10600] font-black uppercase tracking-wider">
-                        CLIENT DOSSIER
-                      </span>
-                      <h3 className="text-xl font-bold text-white mt-0.5">
-                        {selectedEnquiry.name}
-                      </h3>
-                    </div>
-                    <button
-                      onClick={() => handleDeleteEnquiry(selectedEnquiry._id)}
-                      className="p-2 rounded-xl text-neutral-400 hover:text-red-500 hover:bg-neutral-900 transition-colors cursor-pointer"
-                      title="Delete enquiry"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
-
-                  <div className="space-y-4 mb-6 text-xs">
-                    <div>
-                      <span className="text-neutral-500 font-semibold uppercase block">Service Needed</span>
-                      <span className="text-white font-bold">{selectedEnquiry.service}</span>
-                    </div>
-
-                    <div>
-                      <span className="text-neutral-500 font-semibold uppercase block">Phone</span>
-                      <a href={`tel:${selectedEnquiry.phone}`} className="text-[#E10600] hover:underline font-bold">
-                        {selectedEnquiry.phone}
-                      </a>
-                    </div>
-
-                    <div>
-                      <span className="text-neutral-500 font-semibold uppercase block">Email</span>
-                      <a href={`mailto:${selectedEnquiry.email}`} className="text-[#E10600] hover:underline font-bold">
-                        {selectedEnquiry.email}
-                      </a>
-                    </div>
-
-                    <div>
-                      <span className="text-neutral-500 font-semibold uppercase block">Submitted Date</span>
-                      <span className="text-neutral-300">{new Date(selectedEnquiry.createdAt).toLocaleString()}</span>
-                    </div>
-
-                    <div className="pt-2">
-                      <span className="text-neutral-500 font-semibold uppercase block mb-1">Message Content</span>
-                      <div className="p-4 rounded-2xl bg-black border border-neutral-900 text-neutral-200 leading-relaxed text-xs">
-                        {selectedEnquiry.message}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Status Toggle & Quick Contact Buttons */}
-                  <div className="pt-6 border-t border-neutral-900 space-y-3">
-                    <span className="text-[10px] text-neutral-500 uppercase font-black block">Update Status</span>
-                    <div className="grid grid-cols-3 gap-2">
-                      <button
-                        onClick={() => handleUpdateStatus(selectedEnquiry._id, 'new')}
-                        className={`py-2 rounded-xl text-xs font-bold uppercase cursor-pointer ${
-                          selectedEnquiry.status === 'new'
-                            ? 'bg-[#E10600] text-white'
-                            : 'bg-neutral-900 text-neutral-400'
-                        }`}
-                      >
-                        New
-                      </button>
-                      <button
-                        onClick={() => handleUpdateStatus(selectedEnquiry._id, 'read')}
-                        className={`py-2 rounded-xl text-xs font-bold uppercase cursor-pointer ${
-                          selectedEnquiry.status === 'read'
-                            ? 'bg-amber-600 text-white'
-                            : 'bg-neutral-900 text-neutral-400'
-                        }`}
-                      >
-                        Read
-                      </button>
-                      <button
-                        onClick={() => handleUpdateStatus(selectedEnquiry._id, 'replied')}
-                        className={`py-2 rounded-xl text-xs font-bold uppercase cursor-pointer ${
-                          selectedEnquiry.status === 'replied'
-                            ? 'bg-emerald-600 text-white'
-                            : 'bg-neutral-900 text-neutral-400'
-                        }`}
-                      >
-                        Replied
-                      </button>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-2 pt-2">
-                      <a
-                        href={`https://wa.me/${selectedEnquiry.phone.replace(/[^0-9]/g, '')}?text=Hello%20${encodeURIComponent(selectedEnquiry.name)},%20this%20is%20WH%20Designs%20regarding%20your%20enquiry.`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="py-2.5 rounded-xl bg-neutral-900 hover:bg-[#E10600] text-white text-xs font-bold uppercase tracking-wider text-center transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
-                      >
-                        <MessageSquare className="w-3.5 h-3.5" /> WhatsApp
-                      </a>
-                      <a
-                        href={`tel:${selectedEnquiry.phone}`}
-                        className="py-2.5 rounded-xl bg-neutral-900 hover:bg-[#E10600] text-white text-xs font-bold uppercase tracking-wider text-center transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
-                      >
-                        <Phone className="w-3.5 h-3.5" /> Call Client
-                      </a>
-                    </div>
-                  </div>
-                </div>
-              ) : (
-                <div className="p-12 rounded-3xl bg-neutral-950 border border-neutral-900 text-center text-neutral-500 text-xs">
-                  Select an enquiry from the list to view complete project specifications and quick reply tools.
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* TAB 4: MANAGE TEAM */}
+        {/* TAB 3: MANAGE TEAM */}
         {activeTab === 'team' && (
           <div>
             <div className="flex items-center justify-between mb-6 flex-wrap gap-4">
