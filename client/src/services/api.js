@@ -11,12 +11,23 @@ const api = axios.create({
   },
 });
 
-// Interceptor to attach JWT token from localStorage
+// In-memory auth token only (never persisted to localStorage so refresh always requires password)
+let inMemoryAuthToken = null;
+
+export const setAuthToken = (token) => {
+  inMemoryAuthToken = token || null;
+  if (inMemoryAuthToken) {
+    api.defaults.headers.common.Authorization = `Bearer ${inMemoryAuthToken}`;
+  } else {
+    delete api.defaults.headers.common.Authorization;
+  }
+};
+
+// Interceptor to attach in-memory JWT token only
 api.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem('wh_token');
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
+    if (inMemoryAuthToken) {
+      config.headers.Authorization = `Bearer ${inMemoryAuthToken}`;
     }
     return config;
   },

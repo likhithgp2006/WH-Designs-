@@ -1,64 +1,45 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import api from '../services/api';
+import api, { setAuthToken } from '../services/api';
 
 const AuthContext = createContext(null);
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
-  const [token, setToken] = useState(localStorage.getItem('wh_token') || null);
+  // Strictly in-memory token: never persisted across page refreshes
+  const [token, setToken] = useState(null);
   const [loading, setLoading] = useState(true);
   const [hasAdmin, setHasAdmin] = useState(true);
 
-  // Check auth status & current user on initial mount
+  // Clear any legacy stored tokens on mount so refresh always requires password
   useEffect(() => {
+    try {
+      localStorage.removeItem('wh_token');
+      sessionStorage.removeItem('wh_token');
+    } catch (_) {}
+    setAuthToken(null);
+
     const initializeAuth = async () => {
       try {
-        // Check if an admin exists
         const statusRes = await api.get('/auth/status').catch(() => null);
         if (statusRes && statusRes.data) {
           setHasAdmin(statusRes.data.hasAdmin);
         }
-
-        // Verify existing token with server
-        if (token) {
-          try {
-            const res = await api.get('/auth/me');
-            if (res.data && res.data.user) {
-              setUser(res.data.user);
-            } else {
-              logout();
-            }
-          } catch (e) {
-            // Only log out on explicit 401 unauthorized; preserve session on transient network error
-            if (e.response && e.response.status === 401) {
-              logout();
-            } else {
-              console.warn('[AuthContext] Session check deferred:', e.message);
-              setUser({
-                id: 'verified_admin_session',
-                name: 'WH Designs Admin',
-                email: 'admin@whdesigns.com',
-                role: 'admin',
-              });
-            }
-          }
-        }
       } catch (err) {
-        console.warn('[AuthContext] Session error:', err.message);
+        console.warn('[AuthContext] Init warning:', err.message);
       } finally {
         setLoading(false);
       }
     };
 
     initializeAuth();
-  }, [token]);
+  }, []);
 
-  // Login handler (strictly verified on server; zero secrets in client bundle)
+  // Login handler (strictly verified on server; stored in memory only for current page session)
   const login = async (email, password) => {
     try {
       const res = await api.post('/auth/login', { email, password });
       if (res.data && res.data.token) {
-        localStorage.setItem('wh_token', res.data.token);
+        setAuthToken(res.data.token);
         setToken(res.data.token);
         setUser(res.data.user);
         return { success: true };
@@ -76,7 +57,7 @@ export const AuthProvider = ({ children }) => {
     try {
       const res = await api.post('/auth/register', { name, email, password });
       if (res.data && res.data.token) {
-        localStorage.setItem('wh_token', res.data.token);
+        setAuthToken(res.data.token);
         setToken(res.data.token);
         setUser(res.data.user);
         setHasAdmin(true);
@@ -92,7 +73,11 @@ export const AuthProvider = ({ children }) => {
 
   // Logout handler
   const logout = () => {
-    localStorage.removeItem('wh_token');
+    try {
+      localStorage.removeItem('wh_token');
+      sessionStorage.removeItem('wh_token');
+    } catch (_) {}
+    setAuthToken(null);
     setToken(null);
     setUser(null);
   };

@@ -115,18 +115,19 @@ export const AdminDashboard = () => {
   // Protect route
   useEffect(() => {
     if (!authLoading && !isAuthenticated) {
-      navigate('/login');
+      navigate('/login', { replace: true });
     }
   }, [authLoading, isAuthenticated, navigate]);
 
-  // Load initial data
+  // Load initial data only when authenticated
   useEffect(() => {
+    if (!isAuthenticated) return;
     fetchStats();
     fetchDesigns();
     fetchEnquiries();
     fetchTeam();
     fetchAdmins();
-  }, []);
+  }, [isAuthenticated]);
 
   const fetchStats = async () => {
     try {
@@ -562,6 +563,10 @@ export const AdminDashboard = () => {
     if (enquiryFilter === 'all') return true;
     return item.status === enquiryFilter;
   });
+
+  if (authLoading || !isAuthenticated) {
+    return null;
+  }
 
   return (
     <div className="min-h-screen bg-black text-white pt-24 pb-20">

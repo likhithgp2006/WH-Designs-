@@ -1,84 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 
-export const DEMO_BUS_ITEMS = [
-  {
-    title: 'Scania Crimson Aero',
-    src: 'https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=1000&q=80',
-    year: 2026,
-    category: 'bus-exterior',
-    desc: 'Full-body 3D aerodynamic sleeper coach livery with high-contrast racing stripes and reflective vinyl accents.',
-  },
-  {
-    title: 'Volvo B11R Obsidian',
-    src: 'https://images.unsplash.com/photo-1570125909232-eb263c188f7e?auto=format&fit=crop&w=1000&q=80',
-    year: 2026,
-    category: 'bus-exterior',
-    desc: 'Stealth onyx black and metallic red multi-axle touring wrap engineered for interstate overnight fleets.',
-  },
-  {
-    title: 'Metro LED Matrix Pro',
-    src: 'https://images.unsplash.com/photo-1557223562-6c77ef16210f?auto=format&fit=crop&w=1000&q=80',
-    year: 2025,
-    category: 'digital-name-board',
-    desc: 'Daylight-visible RGB destination name board integrated seamlessly into a custom smoked acrylic front cowl.',
-  },
-  {
-    title: 'BharatBenz Apex Sleeper',
-    src: 'https://images.unsplash.com/photo-1464219789935-c2d9d9aba644?auto=format&fit=crop&w=1000&q=80',
-    year: 2026,
-    category: 'bus-exterior',
-    desc: 'Precision 1:1 blueprint-mapped exterior graphics with sweeping side-body contours and chrome trim highlights.',
-  },
-  {
-    title: 'Grand Tourer Edition',
-    src: 'https://images.unsplash.com/photo-1509749837427-ac94a2553d0e?auto=format&fit=crop&w=1000&q=80',
-    year: 2025,
-    category: 'bus-exterior',
-    desc: 'Signature luxury coach wrap featuring dynamic speed-line geometry and weather-sealed 7-year cast vinyl.',
-  },
-  {
-    title: 'Nightline Express 3D',
-    src: 'https://images.unsplash.com/photo-1562619371-b67725b6fde2?auto=format&fit=crop&w=1000&q=80',
-    year: 2026,
-    category: 'bus-exterior',
-    desc: 'High-visibility nocturnal fleet branding with neon red pin-striping and illuminated route insignia.',
-  },
-  {
-    title: 'Skyline Coach Concept',
-    src: 'https://images.unsplash.com/photo-1494515843206-f3117d3f51b7?auto=format&fit=crop&w=1000&q=80',
-    year: 2025,
-    category: 'bus-exterior',
-    desc: 'Panoramic glass-line integration with brushed titanium graphics and bold rear-hood typography.',
-  },
-  {
-    title: 'Hyperion Digital Cowl',
-    src: 'https://images.unsplash.com/photo-1590496793929-36417d3117de?auto=format&fit=crop&w=1000&q=80',
-    year: 2026,
-    category: 'digital-name-board',
-    desc: 'Programmable dual-zone LED route display paired with laser-cut backlit operator emblem.',
-  },
-  {
-    title: 'Vanguard Fleet Series',
-    src: 'https://images.unsplash.com/photo-1601584115197-04ecc0da31d7?auto=format&fit=crop&w=1000&q=80',
-    year: 2025,
-    category: 'bus-exterior',
-    desc: 'Modular fleet identity system standardized across 15+ luxury AC sleeper coaches.',
-  },
-  {
-    title: 'Titanium Transit Wrap',
-    src: 'https://images.unsplash.com/photo-1520105072000-f44fc083e508?auto=format&fit=crop&w=1000&q=80',
-    year: 2026,
-    category: 'bus-exterior',
-    desc: 'Clean architectural livery lines built for maximum highway presence and effortless fleet recognition.',
-  },
-  {
-    title: 'WH Studio Flagship',
-    src: '/assets/background.png',
-    year: 2026,
-    category: 'bus-exterior',
-    desc: 'Custom WH Designs Automotive Studio showcase — Work Hits Different.',
-  },
-];
+export const DEMO_BUS_ITEMS = [];
 
 const CFG = {
   cellSize: 210,
@@ -148,9 +70,10 @@ export default function PhantomGallery({ items = DEMO_BUS_ITEMS }) {
   const focusDescRef = useRef(null);
   const focusCaretRef = useRef(null);
 
-  const activeItems = items && items.length > 0 ? items : DEMO_BUS_ITEMS;
+  const activeItems = items && items.length > 0 ? items : [];
 
   useEffect(() => {
+    if (activeItems.length === 0) return;
     const stage = stageRef.current;
     const grid = gridRef.current;
     const spotlightEl = spotlightRef.current;
@@ -631,6 +554,10 @@ export default function PhantomGallery({ items = DEMO_BUS_ITEMS }) {
       for (const key in cellCache) cellCache[key].remove();
     };
   }, [activeItems]);
+
+  if (activeItems.length === 0) {
+    return null;
+  }
 
   return (
     <div className="relative w-full h-[76vh] min-h-[520px] rounded-3xl overflow-hidden border border-neutral-800 bg-black shadow-[0_0_50px_rgba(225,6,0,0.18)] select-none">

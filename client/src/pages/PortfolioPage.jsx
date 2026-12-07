@@ -4,7 +4,7 @@ import { Search, Sparkles, FolderOpen, LayoutGrid, Orbit } from 'lucide-react';
 import api, { getLocalDesigns } from '../services/api';
 import { DesignCard } from '../components/DesignCard';
 import { LightboxModal } from '../components/LightboxModal';
-import PhantomGallery, { DEMO_BUS_ITEMS } from '../components/ui/PhantomGallery';
+import PhantomGallery from '../components/ui/PhantomGallery';
 
 const categories = [
   { id: 'all', label: 'All Works' },
@@ -95,58 +95,18 @@ export const PortfolioPage = () => {
     }
   };
 
-  // Merge custom admin designs with curated demo bus showcase items
+  // Map only real admin-published designs for 3D Stage (no demo items)
   const combinedItems = useMemo(() => {
-    const adminPhantomItems = designs.map((d) => ({
+    return designs.map((d) => ({
       title: d.title,
       src: d.imageUrl,
       year: d.createdAt ? new Date(d.createdAt).getFullYear() : 2026,
       category: d.category || 'bus-exterior',
-      desc: d.description || 'Custom WH Designs Automotive Livery.',
+      desc: d.description || '',
     }));
+  }, [designs]);
 
-    let demoFiltered = DEMO_BUS_ITEMS;
-    if (activeCategory !== 'all') {
-      demoFiltered = demoFiltered.filter((item) => item.category === activeCategory);
-    }
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase().trim();
-      demoFiltered = demoFiltered.filter(
-        (item) =>
-          item.title.toLowerCase().includes(q) ||
-          item.desc.toLowerCase().includes(q)
-      );
-    }
-
-    return [...adminPhantomItems, ...demoFiltered];
-  }, [designs, activeCategory, searchQuery]);
-
-  const gridDesigns = useMemo(() => {
-    if (designs.length > 0) return designs;
-    let demoAsDesigns = DEMO_BUS_ITEMS.map((item, idx) => ({
-      _id: `demo-bus-${idx}`,
-      title: item.title,
-      category: item.category,
-      description: item.desc,
-      imageUrl: item.src,
-      images: [item.src],
-      clientName: 'WH Demo Showcase',
-      specifications: ['3D Full Body Wrap', '7-Year Cast Vinyl', '1:1 Blueprint Mapping'],
-      featured: idx < 3,
-    }));
-    if (activeCategory !== 'all') {
-      demoAsDesigns = demoAsDesigns.filter((d) => d.category === activeCategory);
-    }
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase().trim();
-      demoAsDesigns = demoAsDesigns.filter(
-        (d) =>
-          d.title.toLowerCase().includes(q) ||
-          d.description.toLowerCase().includes(q)
-      );
-    }
-    return demoAsDesigns;
-  }, [designs, activeCategory, searchQuery]);
+  const gridDesigns = designs;
 
   return (
     <div className="bg-black min-h-screen pt-32 pb-24 text-white">
@@ -239,6 +199,8 @@ export const PortfolioPage = () => {
               ></div>
             ))}
           </div>
+        ) : designs.length === 0 ? (
+          <div className="min-h-[260px]"></div>
         ) : viewMode === 'phantom' ? (
           <PhantomGallery items={combinedItems} />
         ) : gridDesigns.length > 0 ? (
