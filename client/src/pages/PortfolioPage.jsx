@@ -17,8 +17,8 @@ export const PortfolioPage = () => {
 
   const [activeCategory, setActiveCategory] = useState(initialCategory);
   const [searchQuery, setSearchQuery] = useState('');
-  const [designs, setDesigns] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [designs, setDesigns] = useState(() => getLocalDesigns());
+  const [loading, setLoading] = useState(false);
   const [selectedDesign, setSelectedDesign] = useState(null);
 
   // Sync with searchParams if URL changes
@@ -79,8 +79,7 @@ export const PortfolioPage = () => {
       }
     };
 
-    const debounceTimer = setTimeout(fetchDesigns, 250);
-    return () => clearTimeout(debounceTimer);
+    fetchDesigns();
   }, [activeCategory, searchQuery]);
 
   const handleCategoryChange = (catId) => {

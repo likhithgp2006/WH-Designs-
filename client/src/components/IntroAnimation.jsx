@@ -2,12 +2,17 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FastForward } from 'lucide-react';
 
-// Exactly 3 seconds display duration before transitioning to Home
-const INTRO_DURATION = 3000;
+// Fast 1.2s intro shown once per session on homepage only (never blocks sub-routes or back navigation)
+const INTRO_DURATION = 1200;
 
 export const IntroAnimation = () => {
   const navigate = useNavigate();
-  const [visible, setVisible] = useState(true);
+  const shouldShowInitially =
+    typeof window !== 'undefined' &&
+    window.location.pathname === '/' &&
+    !sessionStorage.getItem('wh_intro_seen');
+
+  const [visible, setVisible] = useState(shouldShowInitially);
   const [animatingOut, setAnimatingOut] = useState(false);
   const [hasVideoError, setHasVideoError] = useState(false);
 
@@ -20,65 +25,43 @@ export const IntroAnimation = () => {
     if (isClosingRef.current) return;
     isClosingRef.current = true;
 
+    try {
+      sessionStorage.setItem('wh_intro_seen', '1');
+    } catch (_) {}
+
     if (timerRef.current) {
       clearTimeout(timerRef.current);
       timerRef.current = null;
     }
 
-    // Re-enable document scrolling
     document.body.style.overflow = '';
 
     setAnimatingOut(true);
     setTimeout(() => {
       setVisible(false);
-      // Ensure landing on home page
-      navigate('/');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }, 400);
+    }, 300);
   };
 
   useEffect(() => {
+    if (!shouldShowInitially) return;
+
     isClosingRef.current = false;
     setVisible(true);
     setAnimatingOut(false);
-
-    // Disable page scrolling while intro is displaying
     document.body.style.overflow = 'hidden';
 
-    // Start video animation immediately
     if (videoRef.current) {
       videoRef.current.currentTime = 0;
       videoRef.current.muted = true;
       videoRef.current.play().catch(() => {});
     }
 
-    // Fixed duration timer (safety fallback included)
     timerRef.current = setTimeout(() => {
       dismissIntro();
     }, INTRO_DURATION);
 
-    // Handle pageshow event (browser back/forward cache restore)
-    const handlePageShow = (e) => {
-      if (e.persisted) {
-        isClosingRef.current = false;
-        setVisible(true);
-        setAnimatingOut(false);
-        document.body.style.overflow = 'hidden';
-        if (timerRef.current) clearTimeout(timerRef.current);
-        timerRef.current = setTimeout(() => {
-          dismissIntro();
-        }, INTRO_DURATION);
-        if (videoRef.current) {
-          videoRef.current.currentTime = 0;
-          videoRef.current.play().catch(() => {});
-        }
-      }
-    };
-    window.addEventListener('pageshow', handlePageShow);
-
     return () => {
       if (timerRef.current) clearTimeout(timerRef.current);
-      window.removeEventListener('pageshow', handlePageShow);
       document.body.style.overflow = '';
     };
   }, []);

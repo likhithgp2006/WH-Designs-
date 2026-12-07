@@ -6,8 +6,8 @@ import { DesignCard } from './DesignCard';
 import { LightboxModal } from './LightboxModal';
 
 export const PortfolioPreview = () => {
-  const [designs, setDesigns] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [designs, setDesigns] = useState(() => getLocalDesigns().slice(0, 6));
+  const [loading, setLoading] = useState(false);
   const [selectedDesign, setSelectedDesign] = useState(null);
 
   useEffect(() => {

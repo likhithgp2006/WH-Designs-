@@ -7,7 +7,7 @@ export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   // Strictly in-memory token: never persisted across page refreshes
   const [token, setToken] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [hasAdmin, setHasAdmin] = useState(true);
 
   // Clear any legacy stored tokens on mount so refresh always requires password

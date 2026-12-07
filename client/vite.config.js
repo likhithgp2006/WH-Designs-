@@ -29,6 +29,16 @@ function spaRouteFallbackPlugin() {
 export default defineConfig({
   base: '/',
   plugins: [react(), spaRouteFallbackPlugin()],
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'react-vendor': ['react', 'react-dom', 'react-router-dom'],
+          'ui-vendor': ['lucide-react', 'axios'],
+        },
+      },
+    },
+  },
   server: {
     port: 5173,
     proxy: {

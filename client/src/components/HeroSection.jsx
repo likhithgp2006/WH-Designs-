@@ -20,15 +20,15 @@ export const HeroSection = () => {
     resizeCanvas();
     window.addEventListener('resize', resizeCanvas);
 
-    // Particle pool
-    const particleCount = 45;
+    // Lightweight particle pool (no expensive shadowBlur per frame)
+    const particleCount = 24;
     const particles = Array.from({ length: particleCount }, () => ({
       x: Math.random() * canvas.width,
       y: Math.random() * canvas.height,
       radius: Math.random() * 2 + 0.8,
       speedX: (Math.random() - 0.5) * 0.4,
-      speedY: -Math.random() * 0.8 - 0.2, // Drifting upwards
-      opacity: Math.random() * 0.7 + 0.3,
+      speedY: -Math.random() * 0.8 - 0.2,
+      opacity: Math.random() * 0.65 + 0.25,
     }));
 
     const render = () => {
@@ -48,8 +48,6 @@ export const HeroSection = () => {
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
         ctx.fillStyle = `rgba(225, 6, 0, ${p.opacity})`;
-        ctx.shadowBlur = 10;
-        ctx.shadowColor = '#E10600';
         ctx.fill();
       });
 
