@@ -32,14 +32,10 @@ export const LightboxModal = ({ design, onClose, onNext, onPrev, hasNext, hasPre
     setViewMode('image');
   }, [design?._id]);
 
-  // Keyboard navigation & anti-screenshot / print-screen mitigation
+  // Keyboard navigation
   useEffect(() => {
     const handleKeyDown = (e) => {
-      // Intercept PrintScreen key
-      if (e.key === 'PrintScreen') {
-        setShowCopyNotice(true);
-        setTimeout(() => setShowCopyNotice(false), 2500);
-      } else if (e.key === 'Escape') {
+      if (e.key === 'Escape') {
         onClose();
       } else if (e.key === 'ArrowRight') {
         if (activeImageIndex < allImages.length - 1) {

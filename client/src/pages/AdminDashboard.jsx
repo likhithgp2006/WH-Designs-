@@ -299,6 +299,38 @@ export const AdminDashboard = () => {
     }
   };
 
+  // Convert uploaded image file to persistent compressed Data URL so all angles survive refresh & serverless deploys
+  const fileToCompressedDataUrl = (file) =>
+    new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const maxDim = 1280;
+          let { width, height } = img;
+          if (width > maxDim || height > maxDim) {
+            if (width >= height) {
+              height = Math.round((height * maxDim) / width);
+              width = maxDim;
+            } else {
+              width = Math.round((width * maxDim) / height);
+              height = maxDim;
+            }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+          resolve(canvas.toDataURL('image/jpeg', 0.84));
+        };
+        img.onerror = () => resolve(ev.target.result);
+        img.src = ev.target.result;
+      };
+      reader.onerror = () => resolve('');
+      reader.readAsDataURL(file);
+    });
+
   const handleSaveDesign = async (e) => {
     e.preventDefault();
     if (!designForm.title.trim() || !designForm.description.trim()) {
@@ -345,14 +377,31 @@ export const AdminDashboard = () => {
         formData.append('video', selectedVideoFile);
       }
 
-      // Prepare full design object for instant local synchronization
-      let imagesList = [];
-      if (designForm.images) {
-        imagesList = designForm.images.split('\n').map((s) => s.trim()).filter(Boolean);
+      // Convert uploaded primary + multi-angle gallery files into persistent Data URLs
+      const urlAngles = designForm.images
+        ? designForm.images.split('\n').map((s) => s.trim()).filter(Boolean)
+        : [];
+      const uploadedAngleDataUrls =
+        selectedGalleryFiles.length > 0
+          ? (await Promise.all(selectedGalleryFiles.map(fileToCompressedDataUrl))).filter(Boolean)
+          : [];
+
+      let primaryImg = designForm.imageUrl || (editingDesign ? editingDesign.imageUrl : '');
+      if (selectedFile) {
+        primaryImg = await fileToCompressedDataUrl(selectedFile);
       }
-      const primaryImg = previewUrl || designForm.imageUrl;
-      if (primaryImg && !imagesList.includes(primaryImg)) {
-        imagesList.unshift(primaryImg);
+
+      const combinedAngles = [...urlAngles, ...uploadedAngleDataUrls];
+      if (!primaryImg && combinedAngles.length > 0) {
+        primaryImg = combinedAngles[0];
+      }
+
+      const imagesList = [];
+      if (primaryImg) imagesList.push(primaryImg);
+      for (const img of combinedAngles) {
+        if (img && !imagesList.includes(img)) {
+          imagesList.push(img);
+        }
       }
 
       const newDesignObj = {
@@ -367,7 +416,7 @@ export const AdminDashboard = () => {
         featured: !!designForm.featured,
         imageUrl: primaryImg,
         images: imagesList,
-        videoUrl: videoPreviewUrl || designForm.videoUrl,
+        videoUrl: selectedVideoFile ? '' : (videoPreviewUrl || designForm.videoUrl),
         createdAt: editingDesign ? editingDesign.createdAt : new Date().toISOString(),
       };
       saveLocalDesign(newDesignObj);

@@ -9,6 +9,7 @@ export const DesignCard = ({ design, onOpenLightbox }) => {
   };
 
   const [warningVisible, setWarningVisible] = useState(false);
+  const [activeAngleIdx, setActiveAngleIdx] = useState(0);
 
   // Prevent right click on image
   const handleContextMenu = (e) => {
@@ -17,9 +18,19 @@ export const DesignCard = ({ design, onOpenLightbox }) => {
     setTimeout(() => setWarningVisible(false), 2000);
   };
 
-  const imagesCount = (design.images && design.images.length > 0)
-    ? design.images.length
-    : 1;
+  const allAngles = React.useMemo(() => {
+    const list = [];
+    if (design.imageUrl) list.push(design.imageUrl);
+    if (Array.isArray(design.images)) {
+      for (const img of design.images) {
+        if (img && !list.includes(img)) list.push(img);
+      }
+    }
+    return list;
+  }, [design.imageUrl, design.images]);
+
+  const imagesCount = allAngles.length || 1;
+  const activeSrc = allAngles[activeAngleIdx] || design.imageUrl;
 
   return (
     <div
@@ -30,7 +41,7 @@ export const DesignCard = ({ design, onOpenLightbox }) => {
       {/* Image Container with Zoom effect & Anti-Download Protection */}
       <div className="relative aspect-[16/10] overflow-hidden bg-black select-none">
         <img
-          src={design.imageUrl}
+          src={activeSrc}
           alt={design.title}
           draggable="false"
           onContextMenu={(e) => e.preventDefault()}
@@ -117,6 +128,36 @@ export const DesignCard = ({ design, onOpenLightbox }) => {
           <p className="text-xs text-neutral-400 line-clamp-2 leading-relaxed mb-4">
             {design.description}
           </p>
+
+          {/* Multi-Angle Thumbnail Strip on Card */}
+          {allAngles.length > 1 && (
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-3"
+            >
+              {allAngles.map((img, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  onMouseEnter={() => setActiveAngleIdx(idx)}
+                  onClick={() => setActiveAngleIdx(idx)}
+                  className={`relative w-12 h-9 rounded-lg overflow-hidden shrink-0 border transition-all cursor-pointer ${
+                    activeAngleIdx === idx
+                      ? 'border-[#E10600] shadow-[0_0_8px_rgba(225,6,0,0.6)] scale-105'
+                      : 'border-neutral-800 opacity-65 hover:opacity-100'
+                  }`}
+                  title={`Angle #${idx + 1}`}
+                >
+                  <img
+                    src={img}
+                    alt={`Angle ${idx + 1}`}
+                    draggable="false"
+                    className="w-full h-full object-cover pointer-events-none"
+                  />
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="pt-4 border-t border-neutral-900 flex items-center justify-between text-xs">

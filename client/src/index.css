@@ -124,13 +124,7 @@
   }
 }
 
-/* Anti-Theft & Screenshot Protection */
-@media print {
-  html, body, #root, * {
-    display: none !important;
-    visibility: hidden !important;
-  }
-}
+
 
 img {
   -webkit-touch-callout: none;
