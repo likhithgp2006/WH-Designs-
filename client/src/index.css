@@ -7,11 +7,17 @@
     color-scheme: dark;
   }
   
+  html {
+    overflow-x: hidden;
+    max-width: 100%;
+  }
+
   body {
     background-color: #000000;
     color: #FFFFFF;
     font-family: 'Plus Jakarta Sans', sans-serif;
     overflow-x: hidden;
+    max-width: 100%;
   }
 
   h1, h2, h3, h4, h5, h6 {
@@ -126,20 +132,11 @@
 
 
 
-/* Anti-Screenshot, Print & Image Drag Protection */
-@media print {
-  html, body, #root, img, video, * {
-    display: none !important;
-    visibility: hidden !important;
-  }
-}
-
-img, video {
+img {
   -webkit-touch-callout: none;
   -webkit-user-select: none;
   -khtml-user-select: none;
   -moz-user-select: none;
   -ms-user-select: none;
   user-select: none;
-  -webkit-user-drag: none;
 }

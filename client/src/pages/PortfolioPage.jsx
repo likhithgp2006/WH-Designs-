@@ -115,14 +115,14 @@ export const PortfolioPage = () => {
   };
 
   return (
-    <div className="bg-black min-h-screen pt-32 pb-24 text-white">
+    <div className="bg-black min-h-screen pt-24 sm:pt-32 pb-16 sm:pb-24 text-white">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Page Header */}
-        <div className="text-center max-w-3xl mx-auto mb-16">
+        <div className="text-center max-w-3xl mx-auto mb-10 sm:mb-16">
           <span className="text-xs uppercase tracking-[0.3em] font-extrabold text-[#E10600] inline-block mb-3">
             SHOWCASE & ARCHIVES
           </span>
-          <h1 className="text-4xl sm:text-6xl font-black uppercase tracking-tight text-white">
+          <h1 className="text-3xl sm:text-6xl font-black uppercase tracking-tight text-white">
             MASTERPIECE <span className="text-[#E10600] text-glow">PORTFOLIO</span>
           </h1>
           <div className="w-20 h-1 bg-[#E10600] mx-auto mt-4 mb-6 shadow-[0_0_12px_#E10600]"></div>

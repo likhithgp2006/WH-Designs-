@@ -30,17 +30,17 @@ const studioValues = [
 
 export const WhyChooseUs = () => {
   return (
-    <section id="why-us" className="relative py-28 bg-neutral-950 border-y border-neutral-900 overflow-hidden">
+    <section id="why-us" className="relative py-16 sm:py-24 lg:py-28 bg-neutral-950 border-y border-neutral-900 overflow-hidden">
       {/* Background Lighting */}
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-5xl h-72 bg-[#E10600]/5 blur-[150px] pointer-events-none"></div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         {/* Title */}
-        <div className="text-center max-w-3xl mx-auto mb-20">
+        <div className="text-center max-w-3xl mx-auto mb-12 sm:mb-20">
           <span className="text-xs uppercase tracking-[0.3em] font-extrabold text-[#E10600] inline-block mb-3">
             THE WH DESIGNS DIFFERENCE
           </span>
-          <h2 className="text-3xl sm:text-5xl font-black uppercase text-white tracking-tight">
+          <h2 className="text-2xl sm:text-5xl font-black uppercase text-white tracking-tight">
             WHY FLEETS CHOOSE <span className="text-[#E10600] text-glow">WH DESIGNS</span>
           </h2>
           <div className="w-20 h-1 bg-[#E10600] mx-auto mt-4 mb-6 shadow-[0_0_12px_#E10600]"></div>
@@ -56,7 +56,7 @@ export const WhyChooseUs = () => {
             return (
               <div
                 key={i}
-                className="group relative p-8 rounded-3xl bg-black border border-neutral-800 hover:border-[#E10600] transition-all duration-300 hover:shadow-[0_0_30px_rgba(225,6,0,0.25)] flex flex-col justify-between"
+                className="group relative p-6 sm:p-8 rounded-3xl bg-black border border-neutral-800 hover:border-[#E10600] transition-all duration-300 hover:shadow-[0_0_30px_rgba(225,6,0,0.25)] flex flex-col justify-between"
               >
                 <div>
                   <div className="w-14 h-14 rounded-2xl bg-neutral-900 border border-neutral-800 flex items-center justify-center text-[#E10600] mb-6 group-hover:bg-[#E10600] group-hover:text-white transition-all shadow-[0_0_15px_rgba(225,6,0,0.2)]">

@@ -533,8 +533,8 @@ export const AdminDashboard = () => {
         {/* Top Control Bar */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-8 border-b border-neutral-900 mb-8">
           <div>
-            <div className="flex items-center gap-3">
-              <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-tight text-white">
+            <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+              <h1 className="text-xl sm:text-3xl font-black uppercase tracking-tight text-white">
                 ADMIN <span className="text-[#E10600] text-glow">COMMAND CENTER</span>
               </h1>
               <span className="px-2.5 py-0.5 rounded-full bg-[#E10600]/20 text-[#E10600] border border-[#E10600]/40 text-[10px] font-black uppercase">

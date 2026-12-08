@@ -5,14 +5,14 @@ import { TeamSection } from '../components/TeamSection';
 
 export const AboutPage = () => {
   return (
-    <div className="bg-black text-white min-h-screen pt-32 pb-24 overflow-hidden">
+    <div className="bg-black text-white min-h-screen pt-24 sm:pt-32 pb-16 sm:pb-24 overflow-hidden">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Header */}
-        <div className="text-center max-w-3xl mx-auto mb-20">
+        <div className="text-center max-w-3xl mx-auto mb-12 sm:mb-20">
           <span className="text-xs uppercase tracking-[0.3em] font-extrabold text-[#E10600] inline-block mb-3">
             OUR HERITAGE & MISSION
           </span>
-          <h1 className="text-4xl sm:text-6xl font-black uppercase tracking-tight text-white">
+          <h1 className="text-3xl sm:text-6xl font-black uppercase tracking-tight text-white">
             ABOUT <span className="text-[#E10600] text-glow">WH DESIGNS</span>
           </h1>
           <div className="w-20 h-1 bg-[#E10600] mx-auto mt-4 mb-6 shadow-[0_0_12px_#E10600]"></div>
@@ -22,7 +22,7 @@ export const AboutPage = () => {
         </div>
 
         {/* Story Section */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center mb-28">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-12 items-center mb-16 sm:mb-28">
           <div className="lg:col-span-6 relative">
             <div className="relative rounded-3xl overflow-hidden border border-[#E10600]/40 shadow-[0_0_40px_rgba(225,6,0,0.3)] bg-neutral-950">
               <img
@@ -78,18 +78,18 @@ export const AboutPage = () => {
         </div>
 
         {/* 3 Pillars of Craftsmanship */}
-        <div className="mb-28">
-          <div className="text-center max-w-2xl mx-auto mb-16">
+        <div className="mb-16 sm:mb-28">
+          <div className="text-center max-w-2xl mx-auto mb-10 sm:mb-16">
             <span className="text-xs uppercase tracking-widest font-extrabold text-[#E10600]">
               ENGINEERING EXCELLENCE
             </span>
-            <h2 className="text-3xl font-black uppercase text-white mt-2">
+            <h2 className="text-2xl sm:text-3xl font-black uppercase text-white mt-2">
               HOW WE DELIVER PERFECTION
             </h2>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            <div className="p-8 rounded-3xl bg-neutral-950 border border-neutral-800 hover:border-[#E10600] transition-colors">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
+            <div className="p-6 sm:p-8 rounded-3xl bg-neutral-950 border border-neutral-800 hover:border-[#E10600] transition-colors">
               <div className="w-14 h-14 rounded-2xl bg-black border border-neutral-800 flex items-center justify-center text-[#E10600] mb-6">
                 <Cpu className="w-7 h-7" />
               </div>

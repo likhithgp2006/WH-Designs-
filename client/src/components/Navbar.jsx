@@ -110,29 +110,28 @@ export const Navbar = () => {
 
   return (
     <header
-      className={`fixed top-0 left-0 right-0 z-40 transition-all duration-300 ${
-        scrolled
+      className={`fixed top-0 left-0 right-0 z-40 transition-all duration-300 ${scrolled
           ? 'bg-black/90 backdrop-blur-md border-b border-[#E10600]/30 py-3 shadow-[0_4px_20px_rgba(225,6,0,0.15)]'
           : 'bg-transparent py-5'
-      }`}
+        }`}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between">
           {/* Logo */}
-          <Link to="/" className="flex items-center gap-3 group cursor-pointer">
+          <Link to="/" className="flex items-center gap-2 sm:gap-3 group cursor-pointer shrink-0">
             <div className="relative flex items-center">
               <div className="absolute -inset-1 rounded-full bg-[#E10600]/25 blur-md opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
               <img
                 src="/assets/logo.png"
                 alt="WH Designs Logo"
-                className="h-10 sm:h-12 w-auto object-contain relative z-10 drop-shadow-[0_0_12px_rgba(225,6,0,0.5)] transition-transform duration-300 group-hover:scale-105"
+                className="h-9 sm:h-12 w-auto object-contain relative z-10 drop-shadow-[0_0_12px_rgba(225,6,0,0.5)] transition-transform duration-300 group-hover:scale-105"
               />
             </div>
             <div className="flex flex-col">
-              <span className="font-heading text-base sm:text-lg font-black text-white tracking-wider leading-none">
+              <span className="font-heading text-sm sm:text-lg font-black text-white tracking-wider leading-none">
                 WH <span className="text-[#E10600] text-glow">DESIGNS</span>
               </span>
-              <span className="text-[9px] tracking-[0.25em] text-[#E10600] font-black uppercase mt-0.5">
+              <span className="text-[8px] sm:text-[9px] tracking-[0.18em] sm:tracking-[0.25em] text-[#E10600] font-black uppercase mt-0.5">
                 Automotive Studio
               </span>
             </div>
@@ -158,11 +157,10 @@ export const Navbar = () => {
                   to={link.path}
                   data-active={isActive ? 'true' : 'false'}
                   onClick={(e) => handleNavClick(e, link.path)}
-                  className={`text-sm uppercase tracking-wider font-semibold transition-all duration-200 py-1.5 cursor-pointer ${
-                    isActive
+                  className={`text-sm uppercase tracking-wider font-semibold transition-all duration-200 py-1.5 cursor-pointer ${isActive
                       ? 'text-[#E10600] drop-shadow-[0_0_12px_rgba(225,6,0,0.95)]'
                       : 'text-neutral-300 hover:text-white'
-                  }`}
+                    }`}
                 >
                   {link.name}
                 </Link>
@@ -249,11 +247,10 @@ export const Navbar = () => {
                     key={link.name}
                     to={link.path}
                     onClick={(e) => handleNavClick(e, link.path)}
-                    className={`px-4 py-2.5 rounded-xl text-sm font-bold uppercase tracking-wider transition-all ${
-                      isActive
+                    className={`px-4 py-2.5 rounded-xl text-sm font-bold uppercase tracking-wider transition-all ${isActive
                         ? 'bg-[#E10600] text-white shadow-[0_0_15px_rgba(225,6,0,0.4)]'
                         : 'text-neutral-300 hover:bg-neutral-900 hover:text-white'
-                    }`}
+                      }`}
                   >
                     {link.name}
                   </Link>

@@ -32,13 +32,10 @@ export const LightboxModal = ({ design, onClose, onNext, onPrev, hasNext, hasPre
     setViewMode('image');
   }, [design?._id]);
 
-  // Keyboard navigation & PrintScreen anti-capture notice
+  // Keyboard navigation
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if (e.key === 'PrintScreen') {
-        setShowCopyNotice(true);
-        setTimeout(() => setShowCopyNotice(false), 3000);
-      } else if (e.key === 'Escape') {
+      if (e.key === 'Escape') {
         onClose();
       } else if (e.key === 'ArrowRight') {
         if (activeImageIndex < allImages.length - 1) {
@@ -82,19 +79,19 @@ export const LightboxModal = ({ design, onClose, onNext, onPrev, hasNext, hasPre
     <div
       onClick={handleBackdropClick}
       onContextMenu={handleContextMenu}
-      className="fixed inset-0 z-50 bg-black/95 backdrop-blur-xl flex items-center justify-center p-4 sm:p-6 overflow-y-auto cursor-pointer select-none"
+      className="fixed inset-0 z-50 bg-black/95 backdrop-blur-xl flex items-start sm:items-center justify-center p-2 sm:p-6 overflow-y-auto cursor-pointer select-none"
       role="dialog"
       aria-modal="true"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-6xl rounded-3xl bg-neutral-950 border border-[#E10600]/40 shadow-[0_0_50px_rgba(225,6,0,0.35)] overflow-hidden my-8 cursor-default select-none"
+        className="relative w-full max-w-6xl rounded-2xl sm:rounded-3xl bg-neutral-950 border border-[#E10600]/40 shadow-[0_0_50px_rgba(225,6,0,0.35)] overflow-hidden my-2 sm:my-8 max-h-[95vh] overflow-y-auto cursor-default select-none"
       >
         {/* Close Button */}
         <button
           type="button"
           onClick={onClose}
-          className="absolute top-5 right-5 z-40 w-10 h-10 rounded-full bg-black/80 border border-neutral-700 text-neutral-300 hover:text-white hover:border-[#E10600] hover:bg-[#E10600] transition-all flex items-center justify-center cursor-pointer shadow-lg"
+          className="absolute top-3 right-3 sm:top-5 sm:right-5 z-40 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-black/80 border border-neutral-700 text-neutral-300 hover:text-white hover:border-[#E10600] hover:bg-[#E10600] transition-all flex items-center justify-center cursor-pointer shadow-lg"
           aria-label="Close details"
         >
           <X className="w-5 h-5" />

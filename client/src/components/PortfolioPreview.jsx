@@ -80,15 +80,15 @@ export const PortfolioPreview = () => {
   };
 
   return (
-    <section className="relative py-28 bg-black overflow-hidden">
+    <section className="relative py-16 sm:py-24 lg:py-28 bg-black overflow-hidden">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         {/* Header */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between mb-16 gap-6">
+        <div className="flex flex-col md:flex-row md:items-end justify-between mb-10 sm:mb-16 gap-5 sm:gap-6">
           <div>
             <span className="text-xs uppercase tracking-[0.3em] font-extrabold text-[#E10600] inline-block mb-3">
               CURATED GALLERY
             </span>
-            <h2 className="text-3xl sm:text-5xl font-black uppercase text-white tracking-tight">
+            <h2 className="text-2xl sm:text-5xl font-black uppercase text-white tracking-tight">
               LATEST STUDIO <span className="text-[#E10600] text-glow">WORKS</span>
             </h2>
             <div className="w-20 h-1 bg-[#E10600] mt-4 shadow-[0_0_12px_#E10600]"></div>

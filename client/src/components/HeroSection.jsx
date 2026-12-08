@@ -63,7 +63,7 @@ export const HeroSection = () => {
   }, []);
 
   return (
-    <section className="relative min-h-screen flex items-center justify-center overflow-hidden bg-black pt-28 pb-20">
+    <section className="relative min-h-[calc(100vh-1rem)] sm:min-h-screen flex items-center justify-center overflow-hidden bg-black pt-24 pb-14 sm:pt-28 sm:pb-20">
       {/* 
         BACKGROUND IMAGE / PARALLAX ASSET:
         Replace background at: /client/public/assets/background.png
@@ -92,27 +92,27 @@ export const HeroSection = () => {
       {/* Hero Content */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center flex flex-col items-center">
         {/* Studio Badge */}
-        <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-[#E10600]/40 bg-black/60 backdrop-blur-md mb-8 shadow-[0_0_20px_rgba(225,6,0,0.25)]">
-          <Zap className="w-4 h-4 text-[#E10600]" />
-          <span className="text-xs uppercase tracking-[0.25em] font-extrabold text-neutral-200">
+        <div className="inline-flex items-center gap-2 px-3 sm:px-4 py-1.5 sm:py-2 rounded-full border border-[#E10600]/40 bg-black/60 backdrop-blur-md mb-6 sm:mb-8 shadow-[0_0_20px_rgba(225,6,0,0.25)] max-w-full">
+          <Zap className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#E10600] shrink-0" />
+          <span className="text-[10px] sm:text-xs uppercase tracking-[0.12em] sm:tracking-[0.25em] font-extrabold text-neutral-200 text-center">
             ELITE BUS EXTERIOR BODY DESIGN STUDIO
           </span>
         </div>
 
         {/* Main Red Glowing Headline */}
-        <h1 className="text-3xl sm:text-5xl md:text-7xl lg:text-8xl font-black tracking-tight uppercase leading-[1.08] text-[#E10600] text-glow max-w-5xl break-words">
+        <h1 className="text-[1.75rem] leading-[1.12] sm:text-5xl md:text-7xl lg:text-8xl font-black tracking-tight uppercase sm:leading-[1.08] text-[#E10600] text-glow max-w-5xl break-words">
           CRAFTING HIGH-IMPACT AUTOMOTIVE DESIGN
         </h1>
 
         {/* Tagline Prominent Display */}
-        <div className="mt-4 sm:mt-6 mb-6 inline-block">
-          <span className="text-lg sm:text-2xl md:text-4xl font-black uppercase tracking-[0.15em] sm:tracking-[0.2em] text-white border-b-2 border-[#E10600] pb-2 drop-shadow-[0_4px_15px_rgba(0,0,0,0.9)]">
+        <div className="mt-4 sm:mt-6 mb-5 sm:mb-6 inline-block max-w-full">
+          <span className="text-base sm:text-2xl md:text-4xl font-black uppercase tracking-[0.12em] sm:tracking-[0.2em] text-white border-b-2 border-[#E10600] pb-1.5 sm:pb-2 drop-shadow-[0_4px_15px_rgba(0,0,0,0.9)]">
             "WORK HITS DIFFERENT"
           </span>
         </div>
 
         {/* Subtitle / Description */}
-        <p className="max-w-2xl text-base sm:text-lg md:text-xl text-neutral-300 font-normal leading-relaxed mb-10">
+        <p className="max-w-2xl text-sm sm:text-lg md:text-xl text-neutral-300 font-normal leading-relaxed mb-8 sm:mb-10 px-1 sm:px-0">
           Transforming luxury sleeper coaches, interstate fleets, and transit lines with bespoke exterior body designs, custom fleet liveries, and ultra-bright digital LED displays.
         </p>
 
@@ -144,7 +144,7 @@ export const HeroSection = () => {
         </div>
 
         {/* Feature Badges / Trust points */}
-        <div className="mt-16 sm:mt-20 grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6 w-full max-w-4xl text-left">
+        <div className="mt-12 sm:mt-20 grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-6 w-full max-w-4xl text-left">
           <div className="p-4 rounded-2xl bg-neutral-950/70 border border-neutral-900 backdrop-blur-sm hover:border-[#E10600]/40 transition-colors">
             <span className="block text-xl sm:text-2xl font-black text-[#E10600] text-glow-subtle font-heading">
               1:1 Scale

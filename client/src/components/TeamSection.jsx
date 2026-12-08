@@ -13,52 +13,13 @@ const getInitials = (name) => {
     .join('');
 };
 
-// Component for member photo with missing photo fallback & anti-download / anti-screenshot protection
+// Component for member photo with missing photo fallback
 const MemberAvatar = ({ photoUrl, name, sizeClass = 'w-36 h-36' }) => {
   const [imgError, setImgError] = useState(false);
-  const [screenshotBlocked, setScreenshotBlocked] = useState(false);
-  const [rightClickWarning, setRightClickWarning] = useState(false);
 
   useEffect(() => {
     setImgError(false);
   }, [photoUrl]);
-
-  useEffect(() => {
-    const handleKeyDown = (e) => {
-      if (
-        e.key === 'PrintScreen' ||
-        (e.ctrlKey && e.key === 'p') ||
-        (e.ctrlKey && e.shiftKey && (e.key === 'I' || e.key === 'S')) ||
-        (e.metaKey && e.shiftKey && (e.key === '3' || e.key === '4' || e.key === '5'))
-      ) {
-        setScreenshotBlocked(true);
-        setTimeout(() => setScreenshotBlocked(false), 3000);
-      }
-    };
-
-    const handleWindowBlur = () => {
-      setScreenshotBlocked(true);
-    };
-
-    const handleWindowFocus = () => {
-      setTimeout(() => setScreenshotBlocked(false), 250);
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    window.addEventListener('blur', handleWindowBlur);
-    window.addEventListener('focus', handleWindowFocus);
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-      window.removeEventListener('blur', handleWindowBlur);
-      window.removeEventListener('focus', handleWindowFocus);
-    };
-  }, []);
-
-  const handleContextMenu = (e) => {
-    e.preventDefault();
-    setRightClickWarning(true);
-    setTimeout(() => setRightClickWarning(false), 2500);
-  };
 
   // Adjust object-position for optimal portrait alignment
   const isAnoop = name.toLowerCase().includes('anoop');
@@ -70,10 +31,7 @@ const MemberAvatar = ({ photoUrl, name, sizeClass = 'w-36 h-36' }) => {
     : 'object-center';
 
   return (
-    <div
-      className={`relative ${sizeClass} mx-auto mb-6 shrink-0 select-none`}
-      onContextMenu={handleContextMenu}
-    >
+    <div className={`relative ${sizeClass} mx-auto mb-6 shrink-0 select-none`}>
       {/* Red glowing backdrop halo */}
       <div className="absolute -inset-1.5 rounded-full bg-[#E10600]/30 blur-md pointer-events-none group-hover:bg-[#E10600]/60 transition-all duration-500"></div>
 
@@ -87,32 +45,14 @@ const MemberAvatar = ({ photoUrl, name, sizeClass = 'w-36 h-36' }) => {
               onDragStart={(e) => e.preventDefault()}
               onContextMenu={(e) => e.preventDefault()}
               onError={() => setImgError(true)}
-              className={`w-full h-full object-cover rounded-full ${objectPositionClass} transition-all duration-500 group-hover:scale-105 pointer-events-none select-none ${
-                screenshotBlocked ? 'blur-2xl contrast-200' : 'filter brightness-95 group-hover:brightness-105'
-              }`}
+              className={`w-full h-full object-cover rounded-full ${objectPositionClass} transition-all duration-500 group-hover:scale-105 filter brightness-95 group-hover:brightness-105 select-none`}
               loading="lazy"
             />
             <div
-              onContextMenu={handleContextMenu}
+              onContextMenu={(e) => e.preventDefault()}
               onDragStart={(e) => e.preventDefault()}
-              className="absolute inset-0 z-10 bg-transparent cursor-default select-none rounded-full"
+              className="absolute inset-0 z-10 bg-transparent select-none rounded-full"
             ></div>
-            <div className="absolute inset-0 z-15 pointer-events-none rounded-full flex flex-col justify-end items-center pb-2 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-60 group-hover:opacity-80 transition-opacity">
-              <span className="text-[8px] font-black tracking-widest text-neutral-300 uppercase drop-shadow-[0_1px_3px_rgba(0,0,0,1)]">
-                WH STUDIO
-              </span>
-            </div>
-            {(screenshotBlocked || rightClickWarning) && (
-              <div className="absolute inset-0 z-20 rounded-full bg-black/95 backdrop-blur-md flex flex-col items-center justify-center p-2 text-center animate-fadeIn select-none">
-                <span className="w-2 h-2 rounded-full bg-[#E10600] animate-ping mb-1.5"></span>
-                <span className="text-[9px] font-black uppercase tracking-wider text-white">
-                  Protected Asset
-                </span>
-                <span className="text-[7px] text-[#E10600] font-bold uppercase tracking-widest mt-0.5">
-                  Screenshots Restricted
-                </span>
-              </div>
-            )}
           </>
         ) : (
           <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-b from-neutral-900 to-black text-[#E10600]">
@@ -151,7 +91,7 @@ const TeamCard = ({ member, isManager = false, index = 0 }) => {
   return (
     <div
       style={{ animationDelay: `${index * 150}ms` }}
-      className={`group relative rounded-3xl bg-neutral-950 border border-neutral-800 p-8 sm:p-10 transition-all duration-500 hover:border-[#E10600] hover:shadow-[0_0_40px_rgba(225,6,0,0.4)] hover:-translate-y-2 flex flex-col justify-between text-center ${
+      className={`group relative rounded-3xl bg-neutral-950 border border-neutral-800 p-6 sm:p-10 transition-all duration-500 hover:border-[#E10600] hover:shadow-[0_0_40px_rgba(225,6,0,0.4)] hover:-translate-y-2 flex flex-col justify-between text-center ${
         isManager ? 'max-w-2xl mx-auto w-full' : 'w-full'
       }`}
     >
@@ -290,17 +230,17 @@ export const TeamSection = () => {
   const designers = teamMembers.filter((m) => m._id !== manager?._id);
 
   return (
-    <section id="team" className="relative py-28 bg-black overflow-hidden">
+    <section id="team" className="relative py-16 sm:py-24 lg:py-28 bg-black overflow-hidden">
       {/* Background Ambience */}
-      <div className="absolute top-1/3 left-1/2 -translate-x-1/2 w-[600px] h-[600px] bg-[#E10600]/10 rounded-full blur-[160px] pointer-events-none"></div>
+      <div className="absolute top-1/3 left-1/2 -translate-x-1/2 w-[90vw] max-w-[600px] h-[90vw] max-h-[600px] bg-[#E10600]/10 rounded-full blur-[160px] pointer-events-none"></div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         {/* Section Heading */}
-        <div className="text-center max-w-3xl mx-auto mb-20">
+        <div className="text-center max-w-3xl mx-auto mb-12 sm:mb-20">
           <span className="text-xs uppercase tracking-[0.3em] font-extrabold text-[#E10600] inline-block mb-3">
             LEADERSHIP & CREATIVES
           </span>
-          <h2 className="text-3xl sm:text-5xl font-black uppercase text-white tracking-tight">
+          <h2 className="text-2xl sm:text-5xl font-black uppercase text-white tracking-tight">
             MEET OUR <span className="text-[#E10600] text-glow">TEAM</span>
           </h2>
           <div className="w-20 h-1 bg-[#E10600] mx-auto mt-4 mb-6 shadow-[0_0_12px_#E10600]"></div>

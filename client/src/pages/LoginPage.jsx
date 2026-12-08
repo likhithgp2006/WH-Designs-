@@ -104,7 +104,7 @@ export const LoginPage = () => {
       </div>
 
       {/* Main Card with Red Glow Border */}
-      <div className="relative z-10 w-full max-w-md rounded-3xl bg-neutral-950/90 border border-[#E10600]/50 p-8 sm:p-10 shadow-[0_0_50px_rgba(225,6,0,0.35)] backdrop-blur-xl">
+      <div className="relative z-10 w-full max-w-md rounded-3xl bg-neutral-950/90 border border-[#E10600]/50 p-6 sm:p-10 shadow-[0_0_50px_rgba(225,6,0,0.35)] backdrop-blur-xl">
         {/* Header */}
         <div className="text-center mb-8">
           <div className="w-16 h-16 rounded-2xl bg-black border border-[#E10600]/40 flex items-center justify-center text-[#E10600] mx-auto mb-4 shadow-[0_0_20px_rgba(225,6,0,0.3)]">

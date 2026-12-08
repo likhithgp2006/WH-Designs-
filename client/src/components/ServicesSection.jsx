@@ -52,18 +52,18 @@ const services = [
 
 export const ServicesSection = () => {
   return (
-    <section id="services" className="relative py-28 bg-black overflow-hidden">
+    <section id="services" className="relative py-16 sm:py-24 lg:py-28 bg-black overflow-hidden">
       {/* Background Decor */}
       <div className="absolute top-1/2 left-0 w-96 h-96 bg-[#E10600]/10 rounded-full blur-[140px] pointer-events-none"></div>
       <div className="absolute bottom-0 right-0 w-96 h-96 bg-[#E10600]/10 rounded-full blur-[140px] pointer-events-none"></div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         {/* Section Heading */}
-        <div className="text-center max-w-3xl mx-auto mb-20">
+        <div className="text-center max-w-3xl mx-auto mb-12 sm:mb-20">
           <span className="text-xs uppercase tracking-[0.3em] font-extrabold text-[#E10600] inline-block mb-3">
             WHAT WE CREATE
           </span>
-          <h2 className="text-3xl sm:text-5xl font-black uppercase text-white tracking-tight">
+          <h2 className="text-2xl sm:text-5xl font-black uppercase text-white tracking-tight">
             SIGNATURE <span className="text-[#E10600] text-glow">SERVICES</span>
           </h2>
           <div className="w-20 h-1 bg-[#E10600] mx-auto mt-4 mb-6 shadow-[0_0_12px_#E10600]"></div>
@@ -79,7 +79,7 @@ export const ServicesSection = () => {
             return (
               <div
                 key={service.id}
-                className="group relative rounded-3xl bg-neutral-950/80 border border-neutral-800 p-8 sm:p-10 transition-all duration-500 hover:border-[#E10600] hover:shadow-[0_0_35px_rgba(225,6,0,0.35)] hover:-translate-y-2 flex flex-col justify-between"
+                className="group relative rounded-3xl bg-neutral-950/80 border border-neutral-800 p-6 sm:p-10 transition-all duration-500 hover:border-[#E10600] hover:shadow-[0_0_35px_rgba(225,6,0,0.35)] hover:-translate-y-2 flex flex-col justify-between"
               >
                 {/* Glow Background Gradient on Hover */}
                 <div className="absolute inset-0 rounded-3xl bg-gradient-to-b from-[#E10600]/10 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none"></div>
